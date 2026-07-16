@@ -4,6 +4,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/*dichiarazione funzioni*/
+
+/*lista portate*/
+
+/*lista clienti*/
+
 int main(int argc, char const *argv[])
 {
     /*Da rimuovere*/
@@ -12,8 +18,8 @@ int main(int argc, char const *argv[])
         return 0;
     }
 
-    FILE *file = fopen(argv[1], "r");
-    if (file == NULL) {
+    FILE *fp = fopen(argv[1], "r");
+    if (fp == NULL) {
         fprintf(stderr, "errore di apertura del file '%s'\n", argv[1]);
         return 0;
     }
@@ -25,6 +31,9 @@ int main(int argc, char const *argv[])
 
 
 
-    fclose(file);
+    fclose(fp);
     return 0;
 }
+
+
+/*funzioni*/
