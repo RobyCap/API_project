@@ -4,19 +4,43 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/*dichiarazione funzioni*/
+#define hashmap_max 50
 
-/*lista portate*/
+/*hash map portate*/
+typedef struct portata{
+    char *key;
+    struct portata *next;
+} portata;
+
+typedef struct hashmap{
+    portata **portate;
+
+}hasmap;
+
+/*preferenze clienti*/
 
 /*lista clienti*/
 
+/*lista clienti ordinata*/
+
+
+/********************************dichiarazione funzioni********************************/
+
+/*gestione hash*/
+// funzione dbj2 di hashing
+unsigned long hash(char *str) {
+
+        unsigned long hash = 5381;
+        int c;
+        while ((c = *str++))
+            hash = ((hash << 5) + hash) + c; 
+        return hash % hashmap_max;
+
+}
+
+
 int main(int argc, char const *argv[])
 {
-    /*Da rimuovere*/
-    if (argc < 2) {
-        fprintf(stderr, "non hai passato il file");
-        return 0;
-    }
 
     FILE *fp = fopen(argv[1], "r");
     if (fp == NULL) {
@@ -28,9 +52,13 @@ int main(int argc, char const *argv[])
         printf("File aperto correttamente\n");
     }
 
+    
 
 
 
+
+
+    /*elimina heap*/
     fclose(fp);
     return 0;
 }
