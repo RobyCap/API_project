@@ -111,24 +111,8 @@ void free_map(hashmap *map){
     
 
 }
-//funzione per attraversare tutta la hashmap
-void print_hashmap(hashmap *map){
-    for (unsigned int bucket = 0; bucket < hashmap_max; bucket++){
-        portata *curr = map->buckets[bucket];
-        printf("bucket %u:", bucket);
-        if (curr == NULL){
-            printf(" vuoto\n");
-            continue;
-        }
-        printf("\n");
-        while (curr){
-            printf("  -> %s\n", curr->key);
-            curr = curr->next;
-        }
-    }
-/********************************dichiarazione funzioni********************************/
-}
 
+/********************************dichiarazione ALTRE funzioni********************************/
 /*funzioni delle liste*/
 char *leggi_din(FILE *fp){
     int alloca_max = 16;
@@ -238,6 +222,8 @@ gestisci_liste *inizializza(FILE *fp)
     char *str;
 
     liste = (gestisci_liste*)malloc(sizeof(gestisci_liste));
+    liste->n_ord = (clienti*)malloc(sizeof(clienti));
+    liste->ord = (clienti_ord*)malloc(sizeof(clienti_ord));
     client_H = liste->n_ord;
     client_ord_H = liste->ord; 
 
@@ -278,10 +264,95 @@ gestisci_liste *inizializza(FILE *fp)
     return liste;
 }
 
+//funzioni di controllo per stampare tutto DA RIMUOVERE----------
+void print_hashmap(hashmap *map){
+    for (unsigned int bucket = 0; bucket < hashmap_max; bucket++){
+        portata *curr = map->buckets[bucket];
+        printf("bucket %u:", bucket);
+        if (curr == NULL){
+            printf(" vuoto\n");
+            continue;
+        }
+        printf("\n");
+        while (curr){
+            printf("  -> %s\n", curr->key);
+            curr = curr->next;
+        }
+    }
+}
+
+void print_portate(portata *head){
+    portata *curr = head;
+    while (curr){
+        if (curr->key)
+            printf("%s", curr->key);
+        else
+            printf("(null)");
+        if (curr->next)
+            printf(" -> ");
+        curr = curr->next;
+    }
+}
+
+void print_lista_clienti(clienti *head){
+    if (head == NULL){
+        printf("Lista clienti vuota\n");
+        return;
+    }
+    clienti *curr = head;
+    int idx = 0;
+    while (curr){
+        printf("Cliente %d: num=%d\n", idx, curr->num);
+        if (curr->pref){
+            printf("  Portate: ");
+            print_portate(curr->pref);
+            printf("\n");
+        } else {
+            printf("  Portate: nessuna\n");
+        }
+        curr = curr->next;
+        idx++;
+    }
+}
+
+void print_lista_clienti_ord(clienti_ord *head){
+    if (head == NULL){
+        printf("Lista ordinata vuota\n");
+        return;
+    }
+    clienti_ord *curr = head;
+    int idx = 0;
+    while (curr){
+        printf("Ordinamento %d: num=%d", idx,
+               curr->rif ? curr->rif->num : -1);
+        if (curr->rif && curr->rif->pref){
+            printf(" portate=");
+            print_portate(curr->rif->pref);
+        }
+        printf("\n");
+        curr = curr->next;
+        idx++;
+    }
+}
+
+void print_gestisci_liste(gestisci_liste *liste){
+    if (liste == NULL){
+        printf("Nessuna lista da stampare\n");
+        return;
+    }
+    printf("----- lista clienti originali -----\n");
+    print_lista_clienti(liste->n_ord);
+    printf("----- lista clienti ordinata -----\n");
+    print_lista_clienti_ord(liste->ord);
+}
 
 
 int main(int argc, char const *argv[])
 {
+    if (argc < 2) {
+        fprintf(stderr, "Uso: %s <file_input>\n", argv[0]);
+        return 0;
+    }
 
     FILE *fp = fopen(argv[1], "r");
     hashmap *hashmap_portate;
@@ -306,7 +377,7 @@ int main(int argc, char const *argv[])
     
 
 
-    print_hashmap(hashmap_portate);
+    print_gestisci_liste(liste);
     /*elimina heap*/
     free_map(hashmap_portate);
     fclose(fp);
