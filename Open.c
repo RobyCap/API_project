@@ -18,12 +18,26 @@ typedef struct hashmap{
 
 }hashmap;
 
-/*preferenze clienti*/
 
 /*lista clienti*/
+typedef struct clienti{
+    portata *pref;
+    int num;
+    struct clienti *prev;
+    struct clienti *next;
+}clienti;
 
-/*lista clienti ordinata*/
+/*lista ordinata con riferimenti*/
+typedef struct clienti_ord{
+    clienti *rif;
+    struct clienti_ord *prev;
+    struct clienti_ord *next;
+}clienti_ord;
 
+typedef struct gestisci_liste{
+    clienti *n_ord;
+    clienti_ord *ord;
+}gestisci_liste;
 
 /********************************dichiarazione funzioni********************************/
 
@@ -40,7 +54,7 @@ unsigned long hash(char *str) {
 }
 
 //funzione per creare la mappa
-hashmap *crea(){
+hashmap *create(){
 
     hashmap *map = (hashmap*)malloc(sizeof(hashmap));
     map->buckets = (portata**)calloc(hashmap_max, sizeof(portata*));
@@ -54,17 +68,215 @@ void insert(hashmap *map, char *key){
     unsigned int idx;
     portata *new_portata, *curr;
     new_portata = (portata*)malloc(sizeof(portata));
-    new_portata->key = key;
-    new_portata->next = NULL;
+    new_portata->key = strdup(key);
 
     idx = hash(key);
     curr = map->buckets[idx];
-    map->buckets[idx] = new_portata;
     new_portata->next = curr;
+    map->buckets[idx] = new_portata;
 }
-//funzione per cercare nella mappa
 
-//funzoine per svuotare la mappa
+
+//funzione per cercare nella mappa
+int search(hashmap *map, char *key){
+    unsigned int idx = hash(key);
+    portata *curr = map->buckets[idx];
+
+    while (curr != NULL){
+        if(strcmp(curr->key, key) == 0){
+            return 1;
+        }
+        curr = curr->next;
+
+    }
+
+    return 0;
+}
+
+//funzione per svuotare la mappa
+void free_map(hashmap *map){
+    portata *curr = NULL, *tmp = NULL;
+    for (int i = 0; i < hashmap_max; i++)
+    {
+        curr = map->buckets[i];
+        tmp = curr;
+        while (curr != NULL)
+        {
+            curr = curr->next;
+            free(tmp->key);
+            free(tmp);
+        }
+        
+    }
+    
+
+}
+//funzione per attraversare tutta la hashmap
+void print_hashmap(hashmap *map){
+    for (unsigned int bucket = 0; bucket < hashmap_max; bucket++){
+        portata *curr = map->buckets[bucket];
+        printf("bucket %u:", bucket);
+        if (curr == NULL){
+            printf(" vuoto\n");
+            continue;
+        }
+        printf("\n");
+        while (curr){
+            printf("  -> %s\n", curr->key);
+            curr = curr->next;
+        }
+    }
+/********************************dichiarazione funzioni********************************/
+}
+
+/*funzioni delle liste*/
+char *leggi_din(FILE *fp){
+    int alloca_max = 16;
+    int lung = 0;
+    char *buff = malloc(alloca_max);
+    int c;
+
+    if (buff == NULL)
+        return NULL;
+    while ((c = fgetc(fp)) != '\n' && c != EOF){
+        if (lung + 1 >= alloca_max){
+            alloca_max *= 2;
+            char *nuovo = realloc(buff, alloca_max);
+            if (nuovo == NULL){
+                free(buff);
+                return NULL;
+            }
+            buff = nuovo;
+        }
+        buff[lung++] = (char)c;
+    }
+    if (c == EOF)
+        return NULL;
+    buff[lung] = '\0';
+    char *buff_esatto = realloc(buff, lung + 1);
+    return buff_esatto ? buff_esatto : buff;
+}
+
+clienti *crea_nodo_n(){
+    clienti *node;
+    node = (clienti*)malloc(sizeof(clienti));
+    node->next = NULL;
+    node->pref = NULL;
+    node->prev = NULL;
+    node->num = 0;
+    return node;
+}
+clienti_ord *crea_nodo_o(){
+    clienti_ord *node;
+    node = (clienti_ord*)malloc(sizeof(clienti_ord));
+    node->next = NULL;
+    node->prev = NULL;
+    node->rif = NULL;
+    return node;
+}
+
+portata *crea_portata(){
+    portata *node;
+    node = (portata*)malloc(sizeof(portata));
+    node->key = NULL;
+    node->next = NULL;
+    return node;
+}
+
+clienti *inserisci_n(clienti *last, clienti *node){
+    last->next = node;
+    node->prev = last;
+    return node;
+}
+clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
+
+    clienti_ord *new_o = crea_nodo_o();
+    clienti_ord *tmp = head;
+    new_o->rif = node;
+    if ((head == NULL))
+    {
+        head = new_o;
+        return head;
+    }
+    if (node->num < head->rif->num)
+        {
+            new_o->next = head;
+            head->prev = new_o;
+            head = new_o;
+        }
+    
+    tmp = tmp->next;
+
+    while(tmp != NULL){
+        if(node->num >= tmp->rif->num){
+            tmp = tmp->next;
+        }
+        else{
+            break;
+        }
+   
+    }
+
+    new_o->next = tmp;
+    new_o->prev = tmp->prev;
+    tmp->prev = new_o;
+
+    return head;    
+}
+gestisci_liste *inizializza(FILE *fp)
+{
+    gestisci_liste *liste;
+    
+    clienti *client_H, *new_n, *last;
+    clienti_ord *client_ord_H;
+    portata *new_port, *tmp;
+
+    bool first = true;
+
+    char delimiter[] = " ";
+    char *richiesta;
+    char *str;
+
+    liste = (gestisci_liste*)malloc(sizeof(gestisci_liste));
+    client_H = liste->n_ord;
+    client_ord_H = liste->ord; 
+
+    //prendo una stringa per volta dal file
+    while((str = leggi_din(fp)) != NULL){
+        if (first == false){
+
+            richiesta = strtok(str, delimiter);
+            new_port = crea_portata();
+            new_n = crea_nodo_n();
+            last = new_n;
+            new_port->key = strdup(richiesta);
+            new_n->pref = new_port;
+            new_n->num++;
+            
+            while (richiesta != NULL)
+            {
+                richiesta = strtok(NULL, delimiter);
+                new_port = crea_portata();
+                new_port->key = strdup(richiesta);
+                tmp = new_n->pref;
+                new_n->pref = new_port;
+                new_n->num++;
+                new_port = tmp;
+            }
+            last = inserisci_n(last, new_n);
+            client_ord_H = inserisci_o(client_ord_H, new_n);
+
+        }
+        
+        else{
+            first = false;
+        }
+    }
+    liste->n_ord = client_H;
+    liste->ord = client_ord_H;
+
+    return liste;
+}
 
 
 
@@ -72,8 +284,12 @@ int main(int argc, char const *argv[])
 {
 
     FILE *fp = fopen(argv[1], "r");
+    hashmap *hashmap_portate;
+    gestisci_liste *liste;
 
+    hashmap_portate = create();
 
+    /*inizializzazione delle liste*/
 
     if (fp == NULL) {
         fprintf(stderr, "errore di apertura del file '%s'\n", argv[1]);
@@ -84,16 +300,15 @@ int main(int argc, char const *argv[])
         printf("File aperto correttamente\n");
     }
 
+    liste = inizializza(fp);
+    if (liste == NULL)
+        return 0;
     
 
 
-
-
-
+    print_hashmap(hashmap_portate);
     /*elimina heap*/
+    free_map(hashmap_portate);
     fclose(fp);
     return 0;
 }
-
-
-/*funzioni*/
