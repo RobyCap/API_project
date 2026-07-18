@@ -6,6 +6,7 @@
 
 #define hashmap_max 50
 
+
 /*hash map portate*/
 typedef struct portata{
     char *key;
@@ -13,9 +14,9 @@ typedef struct portata{
 } portata;
 
 typedef struct hashmap{
-    portata **portate;
+    portata **buckets;
 
-}hasmap;
+}hashmap;
 
 /*preferenze clienti*/
 
@@ -38,11 +39,42 @@ unsigned long hash(char *str) {
 
 }
 
+//funzione per creare la mappa
+hashmap *crea(){
+
+    hashmap *map = (hashmap*)malloc(sizeof(hashmap));
+    map->buckets = (portata**)calloc(hashmap_max, sizeof(portata*));
+    return map;
+    
+}
+
+
+//funzione per inserire nella mappa
+void insert(hashmap *map, char *key){
+    unsigned int idx;
+    portata *new_portata, *curr;
+    new_portata = (portata*)malloc(sizeof(portata));
+    new_portata->key = key;
+    new_portata->next = NULL;
+
+    idx = hash(key);
+    curr = map->buckets[idx];
+    map->buckets[idx] = new_portata;
+    new_portata->next = curr;
+}
+//funzione per cercare nella mappa
+
+//funzoine per svuotare la mappa
+
+
 
 int main(int argc, char const *argv[])
 {
 
     FILE *fp = fopen(argv[1], "r");
+
+
+
     if (fp == NULL) {
         fprintf(stderr, "errore di apertura del file '%s'\n", argv[1]);
         return 0;
