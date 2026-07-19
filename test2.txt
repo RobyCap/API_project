@@ -1,6 +1,6 @@
 q w e r 
-w
-r -w e
+w w w w 
+r -w e -e
 -r -w -e
 q
 -e

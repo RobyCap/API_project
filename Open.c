@@ -114,7 +114,7 @@ void free_map(hashmap *map){
 
 /********************************dichiarazione ALTRE funzioni********************************/
 /*funzioni delle liste*/
-char *leggi_din(FILE *fp){
+char *leggi_din(){
     int alloca_max = 16;
     int lung = 0;
     char *buff = malloc(alloca_max);
@@ -122,7 +122,7 @@ char *leggi_din(FILE *fp){
 
     if (buff == NULL)
         return NULL;
-    while ((c = fgetc(fp)) != '\n' && c != EOF){
+    while ((c = fgetc(stdin)) != '\n' && c != EOF){
         if (lung + 1 >= alloca_max){
             alloca_max *= 2;
             char *nuovo = realloc(buff, alloca_max);
@@ -137,8 +137,8 @@ char *leggi_din(FILE *fp){
     if (c == EOF)
         return NULL;
     buff[lung] = '\0';
-    char *buff_esatto = realloc(buff, lung + 1);
-    return buff_esatto ? buff_esatto : buff;
+    char *buff_esatto = realloc(buff, (lung + 1) * sizeof(char));
+    return buff_esatto /*? buff_esatto : buff*/;
 }
 
 clienti *crea_nodo_n(){
@@ -215,31 +215,66 @@ clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
     
    return head;    
 }
+char *stringa_opp(char *str, int l){
+    char *neg;
+    if (str[0] != '-')
+    {
+        neg = (char*)malloc((l + 2)* sizeof(char));
+        neg[0] = '-';
+        memcpy(neg + 1, str, l * sizeof(char));
+        neg[l + 1] = '\0';
 
+    }
+    else {
+        int fine = l > 0 ? l - 1 : 0;
+        neg = (char*)malloc(l * sizeof(char));
+        if (fine > 0){
+            memcpy(neg, str + 1, fine * sizeof(char));
+        } 
+            
+        neg[fine] = '\0';
+    }
+    return neg;
+}
 int check_portata(portata *node, clienti *cliente){
 
     portata *tmp;
-    char *neg;
-    neg = (char*)malloc(strlen(node->key));
-    if (cliente->pref = NULL)
-    {
-        return 0;
-    }
-    tmp = cliente->pref;
+    char *neg, *str_search = strdup(node->key);
+    int l = strlen(str_search);
+    int check = 0;
 
-    if (node->key[0] != '-')
+    if (cliente->pref == NULL)
     {
-        neg = (char*)malloc((strlen(node->key) + 1)* sizeof(char));
-        neg[0] =(char)45;
-        strcat(neg, node->key);
+        free(str_search);
+        return check;
+    }
+
+    tmp = cliente->pref;
+    /*creazione stringa negata la stringa negata*/
+    neg = stringa_opp(str_search, l);
+    
+
+    /*verifico la presenza delle clausole*/
+    while (tmp != NULL)
+    {
+        if (strcmp(str_search, tmp->key) == 0)
+        {
+            check = 1;
+        }
+        if(strcmp(neg, tmp->key) == 0){
+            free(neg);
+            free(str_search);
+            return check = 2;
+        }
+        tmp = tmp->next;
     }
     
-    neg = (char*)malloc(strlen(node->key));
-
-    return 0;
+    free(neg);
+    free(str_search);
+    return check;
 }
 
-gestisci_liste *inizializza(FILE *fp)
+gestisci_liste *inizializza()
 {
     gestisci_liste *liste;
     
@@ -260,7 +295,7 @@ gestisci_liste *inizializza(FILE *fp)
     client_ord_H = NULL; 
     
     //prendo una stringa per volta dal file
-    while((str = leggi_din(fp)) != NULL){
+    while((str = leggi_din()) != NULL){
         if (first == false){
             
             
@@ -272,7 +307,7 @@ gestisci_liste *inizializza(FILE *fp)
                 new_port = crea_portata();
                 new_port->key = strdup(richiesta); 
 
-                /*check per vedere se presenti o meno e in caso rimuovere il nodo*/
+                //check per vedere se presenti o meno e in caso rimuovere il nodo
                 rmv = check_portata(new_port, new_n);
 
                 if (rmv == 0)//tutto a posto
@@ -288,7 +323,7 @@ gestisci_liste *inizializza(FILE *fp)
                     free(new_port);
                 }
 
-                if (rmv == 2)//portata negata -> clausola sempre vera 
+                if (rmv == 2)//portata negata presente -> clausola sempre vera 
                 {
                     free(new_n);
                     break;
@@ -303,7 +338,8 @@ gestisci_liste *inizializza(FILE *fp)
                 last = client_H;
                 
             }
-            else{
+            else if (new_n != NULL)
+            {
                 last = inserisci_n(last, new_n);
             }
             
@@ -315,7 +351,7 @@ gestisci_liste *inizializza(FILE *fp)
             first = false;
         }
     }
-    printf("inizializza\n");
+
     liste->n_ord = client_H;
     liste->ord = client_ord_H;
 
@@ -407,37 +443,29 @@ void print_gestisci_liste(gestisci_liste *liste){
 
 int main(int argc, char const *argv[])
 {
-    /*if (argc < 2) {
-        fprintf(stderr, "Uso: %s <file_input>\n", argv[0]);
-        return 0;
-    }*/
 
-    FILE *fp = fopen("test2.txt", "r");
     hashmap *hashmap_portate;
     gestisci_liste *liste;
+    //clienti *client_H;
+    //clienti_ord *client_ord_H;
 
     hashmap_portate = create();
 
     /*inizializzazione delle liste*/
-
-    if (fp == NULL) {
-        fprintf(stderr, "errore di apertura del file '%s'\n", argv[1]);
-        return 0;
-    }
-
-    else {
-        printf("File aperto correttamente\n");
-    }
-
-    liste = inizializza(fp);
+    liste = inizializza();
     if (liste == NULL)
         return 0;
-    
+    //client_H = liste->n_ord;
+    //client_ord_H = liste->ord;
+
+    /*controlli ed inserimento in hash map*/
+
 
 
     print_gestisci_liste(liste);
     /*elimina heap*/
     free_map(hashmap_portate);
-    fclose(fp);
+    //free(liste)
+
     return 0;
 }
