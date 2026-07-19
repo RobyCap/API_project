@@ -215,6 +215,30 @@ clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
     
    return head;    
 }
+
+int check_portata(portata *node, clienti *cliente){
+
+    portata *tmp;
+    char *neg;
+    neg = (char*)malloc(strlen(node->key));
+    if (cliente->pref = NULL)
+    {
+        return 0;
+    }
+    tmp = cliente->pref;
+
+    if (node->key[0] != '-')
+    {
+        neg = (char*)malloc((strlen(node->key) + 1)* sizeof(char));
+        neg[0] =(char)45;
+        strcat(neg, node->key);
+    }
+    
+    neg = (char*)malloc(strlen(node->key));
+
+    return 0;
+}
+
 gestisci_liste *inizializza(FILE *fp)
 {
     gestisci_liste *liste;
@@ -224,8 +248,8 @@ gestisci_liste *inizializza(FILE *fp)
     portata *new_port, *port_head;
 
     bool first = true;
-    bool rmv_portata = false;
-    bool rmv_nodo = false;
+
+    int rmv = 0;
 
     char delimiter[] = " ";
     char *richiesta;
@@ -249,11 +273,28 @@ gestisci_liste *inizializza(FILE *fp)
                 new_port->key = strdup(richiesta); 
 
                 /*check per vedere se presenti o meno e in caso rimuovere il nodo*/
-                port_head = new_n->pref;
-                new_n->pref = new_port;
-                new_n->num++;
-                new_port->next = port_head;
+                rmv = check_portata(new_port, new_n);
+
+                if (rmv == 0)//tutto a posto
+                {
+                    port_head = new_n->pref;
+                    new_n->pref = new_port;
+                    new_n->num++;
+                    new_port->next = port_head;
+                }
+
+                if (rmv == 1)//portata gia presente
+                {
+                    free(new_port);
+                }
+
+                if (rmv == 2)//portata negata -> clausola sempre vera 
+                {
+                    free(new_n);
+                    break;
+                }
                 
+                    
                richiesta = strtok(NULL, delimiter);
             }
             if (client_H == NULL){
