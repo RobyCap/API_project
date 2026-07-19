@@ -173,7 +173,7 @@ clienti *inserisci_n(clienti *last, clienti *node){
     return node;
 }
 clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
-
+/***********sistema***********/
     clienti_ord *new_o = crea_nodo_o();
     clienti_ord *tmp = head;
     new_o->rif = node;
@@ -187,11 +187,11 @@ clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
             new_o->next = head;
             head->prev = new_o;
             head = new_o;
+            return head;
         }
     
-    tmp = tmp->next;
 
-    while(tmp != NULL){
+    while(tmp->next != NULL){
         if(node->num >= tmp->rif->num){
             tmp = tmp->next;
         }
@@ -201,10 +201,18 @@ clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
    
     }
 
-    new_o->next = tmp;
-    new_o->prev = tmp->prev;
-    tmp->prev = new_o;
-
+    if((tmp->next == NULL) && (node->num >= tmp->rif->num))
+    {
+        tmp->next = new_o;
+        new_o->prev = tmp;
+    }
+    else
+    {
+        new_o->next = tmp;
+        new_o->prev = tmp->prev;
+        tmp->prev = new_o;
+    }
+    
     return head;    
 }
 gestisci_liste *inizializza(FILE *fp)
@@ -213,7 +221,7 @@ gestisci_liste *inizializza(FILE *fp)
     
     clienti *client_H, *new_n, *last;
     clienti_ord *client_ord_H;
-    portata *new_port, *tmp;
+    portata *new_port, *port_head;
 
     bool first = true;
 
@@ -222,42 +230,47 @@ gestisci_liste *inizializza(FILE *fp)
     char *str;
 
     liste = (gestisci_liste*)malloc(sizeof(gestisci_liste));
-    liste->n_ord = (clienti*)malloc(sizeof(clienti));
-    liste->ord = (clienti_ord*)malloc(sizeof(clienti_ord));
-    client_H = liste->n_ord;
-    client_ord_H = liste->ord; 
-
+    client_H = NULL;
+    client_ord_H = NULL; 
+    
     //prendo una stringa per volta dal file
     while((str = leggi_din(fp)) != NULL){
         if (first == false){
-
-            richiesta = strtok(str, delimiter);
-            new_port = crea_portata();
-            new_n = crea_nodo_n();
-            last = new_n;
-            new_port->key = strdup(richiesta);
-            new_n->pref = new_port;
-            new_n->num++;
             
+            
+            new_n = crea_nodo_n();
+            
+            richiesta = strtok(str, delimiter);
             while (richiesta != NULL)
             {
-                richiesta = strtok(NULL, delimiter);
                 new_port = crea_portata();
-                new_port->key = strdup(richiesta);
-                tmp = new_n->pref;
+                new_port->key = strdup(richiesta); 
+                port_head = new_n->pref;
                 new_n->pref = new_port;
                 new_n->num++;
-                new_port = tmp;
+                new_port->next = port_head;
+                
+               richiesta = strtok(NULL, delimiter);
             }
-            last = inserisci_n(last, new_n);
-            client_ord_H = inserisci_o(client_ord_H, new_n);
+            if (client_H == NULL){
 
+                client_H = new_n;
+                last = client_H;
+                
+            }
+            else{
+                last = inserisci_n(last, new_n);
+            }
+            
+            client_ord_H = inserisci_o(client_ord_H, new_n);
+            
         }
         
         else{
             first = false;
         }
     }
+    printf("inizializza\n");
     liste->n_ord = client_H;
     liste->ord = client_ord_H;
 
@@ -301,7 +314,7 @@ void print_lista_clienti(clienti *head){
     }
     clienti *curr = head;
     int idx = 0;
-    while (curr){
+    while (curr != NULL){
         printf("Cliente %d: num=%d\n", idx, curr->num);
         if (curr->pref){
             printf("  Portate: ");
@@ -349,12 +362,12 @@ void print_gestisci_liste(gestisci_liste *liste){
 
 int main(int argc, char const *argv[])
 {
-    if (argc < 2) {
+    /*if (argc < 2) {
         fprintf(stderr, "Uso: %s <file_input>\n", argv[0]);
         return 0;
-    }
+    }*/
 
-    FILE *fp = fopen(argv[1], "r");
+    FILE *fp = fopen("test3.txt", "r");
     hashmap *hashmap_portate;
     gestisci_liste *liste;
 
