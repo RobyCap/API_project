@@ -1,4 +1,3 @@
-!/bin/bash
 cd /home/riccardo/progetto_api
 git pull
 git add .
