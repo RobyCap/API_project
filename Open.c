@@ -37,6 +37,7 @@ typedef struct clienti_ord{
 typedef struct gestisci_liste{
     clienti *n_ord;
     clienti_ord *ord;
+    clienti *last;
 }gestisci_liste;
 
 /********************************dichiarazione funzioni********************************/
@@ -78,7 +79,7 @@ void insert(hashmap *map, char *key){
 
 
 //funzione per cercare nella mappa
-int search(hashmap *map, char *key){
+bool search(hashmap *map, char *key){
     unsigned int idx = hash(key);
     portata *curr = map->buckets[idx];
 
@@ -280,6 +281,7 @@ gestisci_liste *inizializza()
     
     clienti *client_H, *new_n, *last;
     clienti_ord *client_ord_H;
+
     portata *new_port, *port_head;
 
     bool first = true;
@@ -292,7 +294,10 @@ gestisci_liste *inizializza()
 
     liste = (gestisci_liste*)malloc(sizeof(gestisci_liste));
     client_H = NULL;
-    client_ord_H = NULL; 
+    client_ord_H = NULL;
+    last = NULL;
+    
+    
     
     //prendo una stringa per volta dal file
     while((str = leggi_din()) != NULL){
@@ -346,15 +351,17 @@ gestisci_liste *inizializza()
             client_ord_H = inserisci_o(client_ord_H, new_n);
             
         }
+
+
         
         else{
             first = false;
         }
     }
-
     liste->n_ord = client_H;
     liste->ord = client_ord_H;
-
+    liste->last = last;
+    
     return liste;
 }
 
@@ -446,8 +453,15 @@ int main(int argc, char const *argv[])
 
     hashmap *hashmap_portate;
     gestisci_liste *liste;
-    //clienti *client_H;
-    //clienti_ord *client_ord_H;
+    clienti *client_H;
+    clienti_ord *client_ord_H;
+
+    //variabili di controllo
+    portata *tmp;
+    char* src;
+    bool sod = false;
+    bool found = false;
+    unsigned int idx;
 
     hashmap_portate = create();
 
@@ -455,14 +469,30 @@ int main(int argc, char const *argv[])
     liste = inizializza();
     if (liste == NULL)
         return 0;
-    //client_H = liste->n_ord;
-    //client_ord_H = liste->ord;
+    client_H = liste->n_ord;
+    client_ord_H = liste->ord;
+
 
     /*controlli ed inserimento in hash map*/
+    while (client_ord_H != NULL)
+    {
+        tmp = client_ord_H->prev;
+        while ((tmp != NULL) && (sod != true))
+        {
+            src = strdup(tmp->key);
+            idx = hash(src);
+            if (hashmap_portate->buckets[idx] != NULL)
+            {
+                found = search(hashmap_portate, src);
+            }
+            
+        }
+        
+    }
+    
+    
 
-
-
-    print_gestisci_liste(liste);
+    //print_gestisci_liste(liste);
     /*elimina heap*/
     free_map(hashmap_portate);
     //free(liste)
