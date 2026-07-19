@@ -25,6 +25,7 @@ typedef struct clienti{
     int num;
     struct clienti *prev;
     struct clienti *next;
+    struct clienti_ord *rif;
 }clienti;
 
 /*lista ordinata con riferimenti*/
@@ -177,6 +178,7 @@ clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
     clienti_ord *new_o = crea_nodo_o();
     clienti_ord *tmp = head;
     new_o->rif = node;
+    node->rif = new_o;
     if ((head == NULL))
     {
         head = new_o;
@@ -365,6 +367,28 @@ gestisci_liste *inizializza()
     return liste;
 }
 
+clienti *elimina_last(clienti *last, hashmap *map, int n, gestisci_liste *liste){
+    clienti *aux;
+    clienti_ord *cliente_o;
+    cliente_o = last->rif;
+    if (cliente_o->prev == NULL)
+    {
+        liste->ord = cliente_o->next;
+    }
+    else{
+        cliente_o->prev->next = cliente_o->next;
+        cliente_o->next->prev = cliente_o->prev;
+    }
+    
+
+    last->prev->next = NULL;
+    aux = last->prev;
+    free(cliente_o);
+    printf("-%d\n", n);
+    free(last);    
+    return aux;
+}
+
 //funzioni di controllo per stampare tutto DA RIMUOVERE----------
 void print_hashmap(hashmap *map){
     for (unsigned int bucket = 0; bucket < hashmap_max; bucket++){
@@ -449,19 +473,22 @@ void print_gestisci_liste(gestisci_liste *liste){
 
 
 int main(int argc, char const *argv[])
-{
+{/*potrei tocliere clienti_H dalla struttura liste*/
 
     hashmap *hashmap_portate;
     gestisci_liste *liste;
-    clienti *client_H;
+    //clienti *client_H; 
+    clienti *last;
     clienti_ord *client_ord_H;
 
     //variabili di controllo
     portata *tmp;
     char* src;
+    bool first = true;
     bool sod = false;
     bool found = false;
     unsigned int idx;
+    int n = 0;
 
     hashmap_portate = create();
 
@@ -469,29 +496,54 @@ int main(int argc, char const *argv[])
     liste = inizializza();
     if (liste == NULL)
         return 0;
-    client_H = liste->n_ord;
+    //client_H = liste->n_ord;
     client_ord_H = liste->ord;
-
+    last = liste->last;
 
     /*controlli ed inserimento in hash map*/
     while (client_ord_H != NULL)
     {
-        tmp = client_ord_H->prev;
+        tmp = client_ord_H->rif->pref;
         while ((tmp != NULL) && (sod != true))
         {
             src = strdup(tmp->key);
+            src = stringa_opp(src, strlen(src));
             idx = hash(src);
             if (hashmap_portate->buckets[idx] != NULL)
             {
                 found = search(hashmap_portate, src);
             }
-            
+            if (found == true)
+            {
+                tmp = tmp->next;
+            }
+            else if ((found == false) && (hashmap_portate->buckets[idx] == NULL))
+            {
+                
+                insert(hashmap_portate, tmp->key);
+                sod = true;
+            }
+            found = false;
+            if ((tmp == NULL) && (sod == false))
+            {   
+                if (first == true)
+                {
+                    printf("KO\n");
+                    first = false;
+                }
+                n++;
+                last = elimina_last(last, hashmap_portate, n, liste);
+                tmp = client_ord_H->rif->pref;
+                
+            }
+ 
         }
+        client_ord_H = client_ord_H->next;
+        sod = false;
         
     }
-    
-    
-
+    liste->last = last;
+    printf("OK\n");
     //print_gestisci_liste(liste);
     /*elimina heap*/
     free_map(hashmap_portate);

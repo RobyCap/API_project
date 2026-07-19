@@ -1,5 +1,5 @@
 q w e r 
-w w w w 
+-q
 r -w e -e
 -r -w -e
 q
