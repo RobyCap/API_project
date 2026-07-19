@@ -173,7 +173,6 @@ clienti *inserisci_n(clienti *last, clienti *node){
     return node;
 }
 clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
-/***********sistema***********/
     clienti_ord *new_o = crea_nodo_o();
     clienti_ord *tmp = head;
     new_o->rif = node;
@@ -210,10 +209,11 @@ clienti_ord *inserisci_o(clienti_ord *head, clienti *node){
     {
         new_o->next = tmp;
         new_o->prev = tmp->prev;
+        tmp->prev->next = new_o;
         tmp->prev = new_o;
     }
     
-    return head;    
+   return head;    
 }
 gestisci_liste *inizializza(FILE *fp)
 {
@@ -224,6 +224,8 @@ gestisci_liste *inizializza(FILE *fp)
     portata *new_port, *port_head;
 
     bool first = true;
+    bool rmv_portata = false;
+    bool rmv_nodo = false;
 
     char delimiter[] = " ";
     char *richiesta;
@@ -245,6 +247,8 @@ gestisci_liste *inizializza(FILE *fp)
             {
                 new_port = crea_portata();
                 new_port->key = strdup(richiesta); 
+
+                /*check per vedere se presenti o meno e in caso rimuovere il nodo*/
                 port_head = new_n->pref;
                 new_n->pref = new_port;
                 new_n->num++;
@@ -367,7 +371,7 @@ int main(int argc, char const *argv[])
         return 0;
     }*/
 
-    FILE *fp = fopen("test3.txt", "r");
+    FILE *fp = fopen("test2.txt", "r");
     hashmap *hashmap_portate;
     gestisci_liste *liste;
 

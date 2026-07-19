@@ -1,0 +1,9 @@
+q w e r 
+w
+r -w e
+-r -w -e
+q
+-e
+-q
+r w
+q
