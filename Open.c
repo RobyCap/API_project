@@ -101,11 +101,11 @@ void free_map(hashmap *map){
     for (int i = 0; i < hashmap_max; i++)
     {
         curr = map->buckets[i];
-        tmp = curr;
+        
         while (curr != NULL)
         {
+            tmp = curr;
             curr = curr->next;
-            free(tmp->key);
             free(tmp);
         }
         
@@ -381,8 +381,8 @@ clienti *elimina_last(clienti *last, hashmap *map, int n, gestisci_liste *liste)
     }
     
 
-    last->prev->next = NULL;
     aux = last->prev;
+    aux->next = NULL;
     free(cliente_o);
     printf("-%d\n", n);
     free(last);    
@@ -479,7 +479,7 @@ int main(int argc, char const *argv[])
     gestisci_liste *liste;
     //clienti *client_H; 
     clienti *last;
-    clienti_ord *client_ord_H;
+    clienti_ord *client_ord_H, *aux_prev;
 
     //variabili di controllo
     portata *tmp;
@@ -531,13 +531,29 @@ int main(int argc, char const *argv[])
                     printf("KO\n");
                     first = false;
                 }
+                aux_prev = client_ord_H->prev;
                 n++;
                 last = elimina_last(last, hashmap_portate, n, liste);
-                tmp = client_ord_H->rif->pref;
-                
+
+                if (aux_prev->next != client_ord_H)
+                {
+                    sod = true;
+                    client_ord_H = NULL;
+                }
+                else
+                {
+                    tmp = client_ord_H->rif->pref;
+                }
             }
  
         }
+        if (client_ord_H == NULL)
+        {
+            break;
+        }
+        
+        //print_lista_clienti_ord(liste->ord);
+        
         client_ord_H = client_ord_H->next;
         sod = false;
         
@@ -546,7 +562,7 @@ int main(int argc, char const *argv[])
     printf("OK\n");
     //print_gestisci_liste(liste);
     /*elimina heap*/
-    free_map(hashmap_portate);
+    //free_map(hashmap_portate);
     //free(liste)
 
     return 0;

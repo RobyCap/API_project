@@ -1,7 +1,7 @@
 q w e r 
 -q
 r -w e -e
--r -w -e
+-r -w -e -e
 q
 -e
 -q
