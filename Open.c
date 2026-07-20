@@ -4,7 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define hashmap_max 50
+#define hashmap_max 100
+
 
 
 /*hash map portate*/
@@ -86,38 +87,36 @@ bool search(hashmap *map, char *key){
 
     while (curr != NULL){
         if(strcmp(curr->key, key) == 0){
-            return 1;
+            return true;
         }
         curr = curr->next;
-
     }
-
-    return 0;
+    return false;
 }
 
 //funzione per svuotare la mappa
 void free_map(hashmap *map){
+    if (map == NULL) return;
     portata *curr = NULL, *tmp = NULL;
     for (int i = 0; i < hashmap_max; i++)
     {
         curr = map->buckets[i];
-        
         while (curr != NULL)
         {
             tmp = curr;
             curr = curr->next;
+            free(tmp->key);
             free(tmp);
         }
-        
     }
-    
-
+    free(map->buckets);
+    free(map);
 }
 
 /********************************dichiarazione ALTRE funzioni********************************/
 /*funzioni delle liste*/
 char *leggi_din(){
-    int alloca_max = 16;
+    int alloca_max = 32;
     int lung = 0;
     char *buff = malloc(alloca_max);
     int c;
@@ -136,11 +135,13 @@ char *leggi_din(){
         }
         buff[lung++] = (char)c;
     }
-    if (c == EOF)
+    if (c == EOF) {
+        free(buff);
         return NULL;
+    }
     buff[lung] = '\0';
-    char *buff_esatto = realloc(buff, (lung + 1) * sizeof(char));
-    return buff_esatto /*? buff_esatto : buff*/;
+    char *buff_esatto = realloc(buff, lung + 1);
+    return buff_esatto ? buff_esatto : buff;
 }
 
 clienti *crea_nodo_n(){
@@ -222,61 +223,60 @@ char *stringa_opp(char *str, int l){
     char *neg;
     if (str[0] != '-')
     {
-        neg = (char*)malloc((l + 2)* sizeof(char));
+        neg = (char*)malloc((l + 2) * sizeof(char));
         neg[0] = '-';
-        memcpy(neg + 1, str, l * sizeof(char));
-        neg[l + 1] = '\0';
-
+        strcpy(neg + 1, str);
     }
     else {
-        int fine = l > 0 ? l - 1 : 0;
         neg = (char*)malloc(l * sizeof(char));
-        if (fine > 0){
-            memcpy(neg, str + 1, fine * sizeof(char));
-        } 
-            
-        neg[fine] = '\0';
+        strcpy(neg, str + 1);
     }
     return neg;
 }
 int check_portata(portata *node, clienti *cliente){
 
     portata *tmp;
-    char *neg, *str_search = strdup(node->key);
-    int l = strlen(str_search);
+    char *neg;
+    int l = strlen(node->key);
     int check = 0;
 
     if (cliente->pref == NULL)
     {
-        free(str_search);
         return check;
     }
 
     tmp = cliente->pref;
     /*creazione stringa negata la stringa negata*/
-    neg = stringa_opp(str_search, l);
+    neg = stringa_opp(node->key, l);
     
 
     /*verifico la presenza delle clausole*/
     while (tmp != NULL)
     {
-        if (strcmp(str_search, tmp->key) == 0)
+        if (strcmp(node->key, tmp->key) == 0)
         {
             check = 1;
         }
         if(strcmp(neg, tmp->key) == 0){
             free(neg);
-            free(str_search);
             return check = 2;
         }
         tmp = tmp->next;
     }
     
     free(neg);
-    free(str_search);
     return check;
 }
-
+void elimina_nodo(clienti *node){
+    portata *port = node->pref, *aux_next;
+    while (port != NULL)
+    {
+        aux_next= port->next;
+        free(port->key);
+        free(port);
+        port = aux_next;
+    }
+}
 gestisci_liste *inizializza()
 {
     gestisci_liste *liste;
@@ -326,12 +326,14 @@ gestisci_liste *inizializza()
                 }
 
                 if (rmv == 1)//portata gia presente
-                {
+                {   
+                    free(new_port->key);
                     free(new_port);
                 }
 
                 if (rmv == 2)//portata negata presente -> clausola sempre vera 
-                {
+                {   
+                    elimina_nodo(new_n);
                     free(new_n);
                     break;
                 }
@@ -359,6 +361,7 @@ gestisci_liste *inizializza()
         else{
             first = false;
         }
+        free(str);
     }
     liste->n_ord = client_H;
     liste->ord = client_ord_H;
@@ -385,7 +388,7 @@ clienti *elimina_last(clienti *last, hashmap *map, int n, gestisci_liste *liste)
     aux->next = NULL;
     free(cliente_o);
     printf("-%d\n", n);
-    free(last);    
+    elimina_nodo(last);    
     return aux;
 }
 
@@ -562,8 +565,9 @@ int main(int argc, char const *argv[])
     printf("OK\n");
     //print_gestisci_liste(liste);
     /*elimina heap*/
-    //free_map(hashmap_portate);
-    //free(liste)
+    free_map(hashmap_portate);
+    
+    free(liste);
 
     return 0;
 }
