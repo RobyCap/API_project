@@ -475,7 +475,7 @@ int main(int argc, char const *argv[])
     hashmap *hashmap_portate_acc;
     //hashmap *hashmap_portate_all;
     gestisci_liste *liste;
-
+    clienti_ord *client_ord_H;
 
     //variabili di controllo
     portata *tmp;
@@ -511,7 +511,9 @@ int main(int argc, char const *argv[])
     printf("OK\n");
 
     //print_gestisci_liste(liste);
+
     /*elimina heap*/    
+    
     //print_hashmap(hashmap_portate_all);
     free_map(hashmap_portate_acc);
     free(liste);
