@@ -487,7 +487,7 @@ portata *estrai_unit(clienti *head, hashmap *map_all){
 
 
     portata *tmp, *single;
-    assegnamento sod;
+    assegnamento sod = FALSE;
     int not_assigned = 0;
     
     while (head != NULL)
@@ -552,7 +552,7 @@ stato valuta_all(clienti *head, hashmap *map_all){
     stato_cliente stato_client;
     bool tutto_sod = TRUE;
 
-    while (head == NULL)
+    while (head != NULL)
     {
         stato_client = valuta_cliente(map_all, head);
 
@@ -564,7 +564,7 @@ stato valuta_all(clienti *head, hashmap *map_all){
         {
             return CONFLITTO;
         }
-        
+        head = head->next;
         
     }
     if (tutto_sod == true)
@@ -575,13 +575,82 @@ stato valuta_all(clienti *head, hashmap *map_all){
     else{
         return NON_RISOLTA;
     }
+}
+int conta_unassigned(hashmap *map_all, clienti *cliente){
+    int un = 0;
+    portata* portate = cliente->pref;
+    while (portate != NULL)
+    {
+        if (search(map_all, portate->key, portate->a) == UNASSIGNED)
+        {
+            un++;
+        }
+        
+    }
+    return un;
+}
+
+portata *prendi_prima_unassigned(hashmap *map_all){
+
+    portata *curr;
+    for (unsigned int bucket = 0; bucket < hashmap_max; bucket++){
+        curr = map_all->buckets[bucket];
+        if (curr == NULL){
+            continue;
+        }
+        while (curr){
+            if (curr->a == UNASSIGNED)
+            {
+                return curr;
+            }
+            
+            curr = curr->next;
+        }
+    }
+
+}
+portata * scegli_clausola(clienti *head, hashmap *map_all){
+
+    int k =-1, num_un = 0;
+    stato_cliente statoC;
+    clienti *tmp = head;
+    int best = -1; 
+
+
+    while (tmp != NULL)
+    {
+        statoC = valuta_cliente(map_all, tmp);
+        if (statoC != VERA)
+        {
+            num_un = conta_unassigned(map_all, tmp);
+        }
+        if (num_un > 0)
+        {
+            if (k > 0 && num_un < k)
+            {
+                k = num_un;
+            }
+            else if (k < 0)
+            {
+                k = num_un;
+            }
+        }
+        
+        tmp = tmp->next;
+    }
+
+    if (k == -1)
+    {
+        return prendi_prima_unassigned(map_all); 
+    }
+    
     
     
 }
-gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, portata *pila){
+gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ricorsioni *stato_parz){
 
     stato s;
-    gestisci_ricorsioni *stato_parz;
+    portata *pila = stato_parz->head_pila;
     portata *unit = NULL;
     portata *scelta_var_check = NULL;
     assegnamento sod;
@@ -606,7 +675,7 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, portata *pi
     }
     
     
-    s = valuta_all(pila, map_all);
+    s = valuta_all(head, map_all);
 
     if (s == CONFLITTO)
     {
@@ -622,12 +691,12 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, portata *pi
         return stato_parz;
     }
 
-    //scelta_var_check = scegli_clausola(); crea la fuhnzione
+    scelta_var_check = scegli_clausola(head, map_all);
     
     insert_mod(map_all, scelta_var_check->key, TRUE);
     stato_parz = dpll_ricorsiva(head, map_all, pila);
 
-    if (stato_parz->sat = true)
+    if (stato_parz->sat == true)
     {
         stato_parz->sat = true;
         return stato_parz;
@@ -638,7 +707,7 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, portata *pi
     insert_mod(map_all, scelta_var_check->key, FALSE);
     stato_parz = dpll_ricorsiva(head, map_all, pila);
 
-    if (stato_parz->sat = true)
+    if (stato_parz->sat == true)
     {
         stato_parz->sat = true;
         return stato_parz;
@@ -658,7 +727,7 @@ void dpll(hashmap *map_all, gestisci_lista *liste){
     gestisci_ricorsioni *stato_fin = (gestisci_ricorsioni*)malloc(sizeof(gestisci_ricorsioni));
     stato_fin->head_pila = NULL;
     stato_fin->sat =false;
-    stato_fin = dpll_ricorsiva(head, map_all, stato_fin->head_pila);
+    stato_fin = dpll_ricorsiva(head, map_all, stato_fin);
     if (stato_fin->sat)
     {
         print_portate(stato_fin->head_pila);
