@@ -1,2 +1,2 @@
-CFLAGS += -std=gnu11 -Wall -Werror -std=gnu11 -O2 -fsanitize=address
+CFLAGS += -lm -DEVAL -Wall -Werror -std=gnu11 -g3 -O2
 LDFLAGS += -lm

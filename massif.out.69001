@@ -1,0 +1,709 @@
+desc: (none)
+cmd: ./Open
+time_unit: i
+#-----------
+snapshot=0
+#-----------
+time=0
+mem_heap_B=0
+mem_heap_extra_B=0
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=1
+#-----------
+time=58849401
+mem_heap_B=197559
+mem_heap_extra_B=143129
+mem_stacks_B=0
+heap_tree=peak
+n5: 197559 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 95088 0x400E19: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 95088 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n3: 74047 0x49E0AEE: strdup (strdup.c:42)
+  n1: 36052 0x400E38: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 36052 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n1: 34485 0x400F56: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 34485 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n0: 3510 in 5 places, all below massif's threshold (1.00%)
+ n1: 19200 0x400DD4: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 19200 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n0: 5128 in 12 places, all below massif's threshold (1.00%)
+ n1: 4096 0x49B268B: _IO_file_doallocate (filedoalloc.c:101)
+  n1: 4096 0x49C2825: _IO_doallocbuf (genops.c:373)
+   n1: 4096 0x49C2825: _IO_doallocbuf (genops.c:368)
+    n1: 4096 0x49C032D: _IO_file_underflow@@GLIBC_2.2.5 (fileops.c:520)
+     n1: 4096 0x49C2912: _IO_default_uflow (genops.c:388)
+      n1: 4096 0x400A76: leggi_din (in /home/riccardo/progetto_api/Open)
+       n1: 4096 0x400D3B: inizializza (in /home/riccardo/progetto_api/Open)
+        n0: 4096 0x400439: main (in /home/riccardo/progetto_api/Open)
+#-----------
+snapshot=2
+#-----------
+time=302817967
+mem_heap_B=195300
+mem_heap_extra_B=140828
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=3
+#-----------
+time=481435266
+mem_heap_B=197468
+mem_heap_extra_B=142340
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=4
+#-----------
+time=656634845
+mem_heap_B=194987
+mem_heap_extra_B=140437
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=5
+#-----------
+time=892441027
+mem_heap_B=196163
+mem_heap_extra_B=140773
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=6
+#-----------
+time=1016846520
+mem_heap_B=194978
+mem_heap_extra_B=140422
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=7
+#-----------
+time=1166551399
+mem_heap_B=195140
+mem_heap_extra_B=139996
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=8
+#-----------
+time=1280996385
+mem_heap_B=197427
+mem_heap_extra_B=142309
+mem_stacks_B=0
+heap_tree=detailed
+n5: 197427 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 94776 0x400E19: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 94776 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n3: 73635 0x49E0AEE: strdup (strdup.c:42)
+  n1: 35961 0x400E38: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 35961 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n1: 34379 0x400F56: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 34379 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n0: 3295 in 6 places, all below massif's threshold (1.00%)
+ n1: 19128 0x400DD4: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 19128 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n1: 5120 0x49B268B: _IO_file_doallocate (filedoalloc.c:101)
+  n1: 5120 0x49C2825: _IO_doallocbuf (genops.c:373)
+   n2: 5120 0x49C2825: _IO_doallocbuf (genops.c:368)
+    n1: 4096 0x49C032D: _IO_file_underflow@@GLIBC_2.2.5 (fileops.c:520)
+     n1: 4096 0x49C2912: _IO_default_uflow (genops.c:388)
+      n1: 4096 0x400A76: leggi_din (in /home/riccardo/progetto_api/Open)
+       n1: 4096 0x400D3B: inizializza (in /home/riccardo/progetto_api/Open)
+        n0: 4096 0x400439: main (in /home/riccardo/progetto_api/Open)
+    n0: 1024 in 1 place, below massif's threshold (1.00%)
+ n0: 4768 in 13 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=9
+#-----------
+time=1443364332
+mem_heap_B=198023
+mem_heap_extra_B=142745
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=10
+#-----------
+time=1625199960
+mem_heap_B=196667
+mem_heap_extra_B=141749
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=11
+#-----------
+time=1782993070
+mem_heap_B=194407
+mem_heap_extra_B=140065
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=12
+#-----------
+time=1983969055
+mem_heap_B=196485
+mem_heap_extra_B=141635
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=13
+#-----------
+time=2141738250
+mem_heap_B=194225
+mem_heap_extra_B=139919
+mem_stacks_B=0
+heap_tree=detailed
+n5: 194225 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 94488 0x400E19: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 94488 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n3: 72257 0x49E0AEE: strdup (strdup.c:42)
+  n1: 35844 0x400E38: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 35844 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n1: 34292 0x400F56: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 34292 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n0: 2121 in 6 places, all below massif's threshold (1.00%)
+ n1: 19080 0x400DD4: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 19080 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n1: 5120 0x49B268B: _IO_file_doallocate (filedoalloc.c:101)
+  n1: 5120 0x49C2825: _IO_doallocbuf (genops.c:373)
+   n2: 5120 0x49C2825: _IO_doallocbuf (genops.c:368)
+    n1: 4096 0x49C032D: _IO_file_underflow@@GLIBC_2.2.5 (fileops.c:520)
+     n1: 4096 0x49C2912: _IO_default_uflow (genops.c:388)
+      n1: 4096 0x400A76: leggi_din (in /home/riccardo/progetto_api/Open)
+       n1: 4096 0x400D3B: inizializza (in /home/riccardo/progetto_api/Open)
+        n0: 4096 0x400439: main (in /home/riccardo/progetto_api/Open)
+    n0: 1024 in 1 place, below massif's threshold (1.00%)
+ n0: 3280 in 13 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=14
+#-----------
+time=2264244507
+mem_heap_B=195148
+mem_heap_extra_B=140020
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=15
+#-----------
+time=2422094638
+mem_heap_B=195568
+mem_heap_extra_B=140864
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=16
+#-----------
+time=2576068337
+mem_heap_B=193689
+mem_heap_extra_B=139479
+mem_stacks_B=0
+heap_tree=detailed
+n5: 193689 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 94128 0x400E19: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 94128 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n3: 72057 0x49E0AEE: strdup (strdup.c:42)
+  n1: 35691 0x400E38: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 35691 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n1: 34207 0x400F56: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 34207 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n0: 2159 in 6 places, all below massif's threshold (1.00%)
+ n1: 19032 0x400DD4: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 19032 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n1: 5120 0x49B268B: _IO_file_doallocate (filedoalloc.c:101)
+  n1: 5120 0x49C2825: _IO_doallocbuf (genops.c:373)
+   n2: 5120 0x49C2825: _IO_doallocbuf (genops.c:368)
+    n1: 4096 0x49C032D: _IO_file_underflow@@GLIBC_2.2.5 (fileops.c:520)
+     n1: 4096 0x49C2912: _IO_default_uflow (genops.c:388)
+      n1: 4096 0x400A76: leggi_din (in /home/riccardo/progetto_api/Open)
+       n1: 4096 0x400D3B: inizializza (in /home/riccardo/progetto_api/Open)
+        n0: 4096 0x400439: main (in /home/riccardo/progetto_api/Open)
+    n0: 1024 in 1 place, below massif's threshold (1.00%)
+ n0: 3352 in 13 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=17
+#-----------
+time=2766065717
+mem_heap_B=194260
+mem_heap_extra_B=139292
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=18
+#-----------
+time=2914022648
+mem_heap_B=194907
+mem_heap_extra_B=140373
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=19
+#-----------
+time=3024940228
+mem_heap_B=193966
+mem_heap_extra_B=139698
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=20
+#-----------
+time=3174582317
+mem_heap_B=194182
+mem_heap_extra_B=139202
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=21
+#-----------
+time=3324252711
+mem_heap_B=193465
+mem_heap_extra_B=138703
+mem_stacks_B=0
+heap_tree=detailed
+n5: 193465 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 93792 0x400E19: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 93792 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n3: 71673 0x49E0AEE: strdup (strdup.c:42)
+  n1: 35569 0x400E38: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 35569 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n1: 34080 0x400F56: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 34080 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n0: 2024 in 6 places, all below massif's threshold (1.00%)
+ n1: 18984 0x400DD4: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 18984 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n1: 5120 0x49B268B: _IO_file_doallocate (filedoalloc.c:101)
+  n1: 5120 0x49C2825: _IO_doallocbuf (genops.c:373)
+   n2: 5120 0x49C2825: _IO_doallocbuf (genops.c:368)
+    n1: 4096 0x49C032D: _IO_file_underflow@@GLIBC_2.2.5 (fileops.c:520)
+     n1: 4096 0x49C2912: _IO_default_uflow (genops.c:388)
+      n1: 4096 0x400A76: leggi_din (in /home/riccardo/progetto_api/Open)
+       n1: 4096 0x400D3B: inizializza (in /home/riccardo/progetto_api/Open)
+        n0: 4096 0x400439: main (in /home/riccardo/progetto_api/Open)
+    n0: 1024 in 1 place, below massif's threshold (1.00%)
+ n0: 3896 in 13 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=22
+#-----------
+time=3435634268
+mem_heap_B=193315
+mem_heap_extra_B=139213
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=23
+#-----------
+time=3584167056
+mem_heap_B=193744
+mem_heap_extra_B=139504
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=24
+#-----------
+time=3768957902
+mem_heap_B=193928
+mem_heap_extra_B=139640
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=25
+#-----------
+time=3879904629
+mem_heap_B=196029
+mem_heap_extra_B=141187
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=26
+#-----------
+time=4028148230
+mem_heap_B=192858
+mem_heap_extra_B=138214
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=27
+#-----------
+time=4176168672
+mem_heap_B=195310
+mem_heap_extra_B=140666
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=28
+#-----------
+time=4424109150
+mem_heap_B=192845
+mem_heap_extra_B=138811
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=29
+#-----------
+time=4549459214
+mem_heap_B=192270
+mem_heap_extra_B=138322
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=30
+#-----------
+time=4675079949
+mem_heap_B=191852
+mem_heap_extra_B=138036
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=31
+#-----------
+time=4800508123
+mem_heap_B=194355
+mem_heap_extra_B=139933
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=32
+#-----------
+time=4989003134
+mem_heap_B=192378
+mem_heap_extra_B=138438
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=33
+#-----------
+time=5239591224
+mem_heap_B=194219
+mem_heap_extra_B=139773
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=34
+#-----------
+time=5365088908
+mem_heap_B=191934
+mem_heap_extra_B=138138
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=35
+#-----------
+time=5615751288
+mem_heap_B=193266
+mem_heap_extra_B=139038
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=36
+#-----------
+time=5805847964
+mem_heap_B=191983
+mem_heap_extra_B=137553
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=37
+#-----------
+time=5931303782
+mem_heap_B=191795
+mem_heap_extra_B=137981
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=38
+#-----------
+time=6057114793
+mem_heap_B=194392
+mem_heap_extra_B=139936
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=39
+#-----------
+time=6182658300
+mem_heap_B=190557
+mem_heap_extra_B=137059
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=40
+#-----------
+time=6308866946
+mem_heap_B=193091
+mem_heap_extra_B=138981
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=41
+#-----------
+time=6434231531
+mem_heap_B=191074
+mem_heap_extra_B=137446
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=42
+#-----------
+time=6562588654
+mem_heap_B=191431
+mem_heap_extra_B=137121
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=43
+#-----------
+time=6688275819
+mem_heap_B=191524
+mem_heap_extra_B=137788
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=44
+#-----------
+time=6813534799
+mem_heap_B=191691
+mem_heap_extra_B=137893
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=45
+#-----------
+time=6939682638
+mem_heap_B=192398
+mem_heap_extra_B=138482
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=46
+#-----------
+time=7064850258
+mem_heap_B=192461
+mem_heap_extra_B=138443
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=47
+#-----------
+time=7190674493
+mem_heap_B=190780
+mem_heap_extra_B=137228
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=48
+#-----------
+time=7378542188
+mem_heap_B=193122
+mem_heap_extra_B=138942
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=49
+#-----------
+time=7503786121
+mem_heap_B=191061
+mem_heap_extra_B=137435
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=50
+#-----------
+time=7615014301
+mem_heap_B=191791
+mem_heap_extra_B=137961
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=51
+#-----------
+time=7726932233
+mem_heap_B=191815
+mem_heap_extra_B=137401
+mem_stacks_B=0
+heap_tree=detailed
+n5: 191815 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 92400 0x400E19: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 92400 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n3: 71151 0x49E0AEE: strdup (strdup.c:42)
+  n1: 35148 0x400E38: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 35148 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n1: 33544 0x400F56: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 33544 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n0: 2459 in 6 places, all below massif's threshold (1.00%)
+ n1: 18648 0x400DD4: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 18648 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n1: 5120 0x49B268B: _IO_file_doallocate (filedoalloc.c:101)
+  n1: 5120 0x49C2825: _IO_doallocbuf (genops.c:373)
+   n2: 5120 0x49C2825: _IO_doallocbuf (genops.c:368)
+    n1: 4096 0x49C032D: _IO_file_underflow@@GLIBC_2.2.5 (fileops.c:520)
+     n1: 4096 0x49C2912: _IO_default_uflow (genops.c:388)
+      n1: 4096 0x400A76: leggi_din (in /home/riccardo/progetto_api/Open)
+       n1: 4096 0x400D3B: inizializza (in /home/riccardo/progetto_api/Open)
+        n0: 4096 0x400439: main (in /home/riccardo/progetto_api/Open)
+    n0: 1024 in 1 place, below massif's threshold (1.00%)
+ n0: 4496 in 13 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=52
+#-----------
+time=7838045575
+mem_heap_B=193016
+mem_heap_extra_B=138840
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=53
+#-----------
+time=7948977422
+mem_heap_B=191938
+mem_heap_extra_B=137494
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=54
+#-----------
+time=8062999592
+mem_heap_B=189955
+mem_heap_extra_B=135965
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=55
+#-----------
+time=8174644691
+mem_heap_B=192278
+mem_heap_extra_B=137722
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=56
+#-----------
+time=8285817932
+mem_heap_B=189139
+mem_heap_extra_B=135965
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=57
+#-----------
+time=8396825362
+mem_heap_B=192090
+mem_heap_extra_B=138174
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=58
+#-----------
+time=8508444959
+mem_heap_B=189923
+mem_heap_extra_B=135941
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=59
+#-----------
+time=8619632639
+mem_heap_B=192427
+mem_heap_extra_B=138381
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=60
+#-----------
+time=8730736166
+mem_heap_B=189672
+mem_heap_extra_B=135752
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=61
+#-----------
+time=8841881099
+mem_heap_B=192176
+mem_heap_extra_B=138192
+mem_stacks_B=0
+heap_tree=detailed
+n5: 192176 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 91896 0x400E19: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 91896 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n3: 71744 0x49E0AEE: strdup (strdup.c:42)
+  n1: 34963 0x400E38: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 34963 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n1: 33401 0x400F56: inizializza (in /home/riccardo/progetto_api/Open)
+   n0: 33401 0x400439: main (in /home/riccardo/progetto_api/Open)
+  n0: 3380 in 6 places, all below massif's threshold (1.00%)
+ n1: 18528 0x400DD4: inizializza (in /home/riccardo/progetto_api/Open)
+  n0: 18528 0x400439: main (in /home/riccardo/progetto_api/Open)
+ n1: 5120 0x49B268B: _IO_file_doallocate (filedoalloc.c:101)
+  n1: 5120 0x49C2825: _IO_doallocbuf (genops.c:373)
+   n2: 5120 0x49C2825: _IO_doallocbuf (genops.c:368)
+    n1: 4096 0x49C032D: _IO_file_underflow@@GLIBC_2.2.5 (fileops.c:520)
+     n1: 4096 0x49C2912: _IO_default_uflow (genops.c:388)
+      n1: 4096 0x400A76: leggi_din (in /home/riccardo/progetto_api/Open)
+       n1: 4096 0x400D3B: inizializza (in /home/riccardo/progetto_api/Open)
+        n0: 4096 0x400439: main (in /home/riccardo/progetto_api/Open)
+    n0: 1024 in 1 place, below massif's threshold (1.00%)
+ n0: 4888 in 13 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=62
+#-----------
+time=8952970199
+mem_heap_B=189525
+mem_heap_extra_B=135651
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=63
+#-----------
+time=9063904545
+mem_heap_B=192206
+mem_heap_extra_B=138234
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=64
+#-----------
+time=9175152099
+mem_heap_B=189390
+mem_heap_extra_B=135538
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=65
+#-----------
+time=9286157040
+mem_heap_B=192122
+mem_heap_extra_B=138134
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=66
+#-----------
+time=9397286986
+mem_heap_B=189022
+mem_heap_extra_B=135242
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=67
+#-----------
+time=9508268601
+mem_heap_B=191754
+mem_heap_extra_B=137854
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=68
+#-----------
+time=9619359725
+mem_heap_B=188873
+mem_heap_extra_B=135143
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=69
+#-----------
+time=9730302086
+mem_heap_B=191605
+mem_heap_extra_B=137755
+mem_stacks_B=0
+heap_tree=empty
