@@ -319,7 +319,7 @@ gestisci_lista *inizializza(hashmap *map_all)
                 }
                 
                 rmv = check_portata(new_port, new);
-                if (rmv == 0)//tutto a posto
+                if (rmv == 0 || rmv == 2)//tutto a posto
                 {
                     port_head = new->pref;
                     new->pref = new_port;
@@ -333,26 +333,30 @@ gestisci_lista *inizializza(hashmap *map_all)
                     new_port = NULL;
                 }
 
-                if (rmv == 2)//portata negata presente -> clausola sempre vera 
+                /*if (rmv == 2)//portata negata presente -> clausola sempre vera 
                 {   
                     elimina_nodo(new);
                     free(new_port->key);
                     free(new_port);
                     new_port = NULL;
-
+                    new = NULL;
                     break;
-                }
+                }*/
                 
                rmv = 0;
                richiesta = strtok(NULL, delimiter);
             }
             
             if (new != NULL) {
-                if (client_H == NULL) {
-                    client_H = new;
-                    last = client_H;
+                if (new->pref == NULL) {
+                    elimina_nodo(new);
                 } else {
-                    last = inserisci_n(last, new);
+                    if (client_H == NULL) {
+                        client_H = new;
+                        last = client_H;
+                    } else {
+                        last = inserisci_n(last, new);
+                    }
                 }
             }
             free(str);
@@ -581,10 +585,9 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     
     counters = (contatori*)calloc(tot, sizeof(contatori));
     
-    for (int i = 0; i < tot; i++)
+    if (counters == NULL)
     {
-        counters[i].neg = 0;
-        counters[i].pos = 0;
+        return prendi_prima_unassigned(map_all);
     }
 
     tmp = head;
@@ -631,11 +634,9 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
         if (score > best)
         {
             best = score;
-            
             miglior_id = i;
         }
     }
-
     miglior_var = search_id(map_all, miglior_id);
     if (miglior_var == NULL)
     {
