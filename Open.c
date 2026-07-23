@@ -7,7 +7,6 @@
 
 #define hashmap_max 50
 
-
 typedef enum assegnamento { TRUE, UNASSIGNED, FALSE } assegnamento;
 typedef enum stato {CONFLITTO, NON_RISOLTA, SODDISFATTA} stato;
 typedef enum stato_cliente{FALSA, NON_DECISA, VERA} stato_cliente;
@@ -18,124 +17,28 @@ typedef struct portata{
     assegnamento a;
     int id;
 } portata;
-
-
 typedef struct hashmap{
     portata **buckets;
     int tot;
 }hashmap;
-
-
 /*lista clienti*/
 typedef struct clienti{
     portata *pref;
-    //int num;
     struct clienti *prev;
     struct clienti *next;
 }clienti;
-
 typedef struct gestisci_lista{
     clienti *head_clienti;
     clienti *last;
 }gestisci_lista;
-
 typedef struct gestisci_ricorsioni{
     bool sat;
     portata *head_pila;
 }gestisci_ricorsioni;
-
-
 typedef struct contatori{
     int pos;
     int neg;
 }contatori;
-/*****funzioni di stampa****** */
-
-void print_hashmap(hashmap *map){
-    for (unsigned int bucket = 0; bucket < hashmap_max; bucket++){
-        portata *curr = map->buckets[bucket];
-        printf("bucket %u:", bucket);
-        if (curr == NULL){
-            printf(" vuoto\n");
-            continue;
-        }
-        printf("\n");
-        while (curr){
-            printf("  -> %s\n", curr->key);
-            curr = curr->next;
-        }
-    }
-
-  
-}
-
-void print_portate(portata *head){
-    portata *curr = head;
-    while (curr){
-        if (curr->key)
-            printf("%s", curr->key);
-        else
-            printf("(null)");
-        if (curr->next)
-            printf(" -> ");
-        curr = curr->next;
-    }
-}
-
-void print_lista_clienti(clienti *head){
-    if (head == NULL){
-        printf("Lista clienti vuota\n");
-        return;
-    }
-    clienti *curr = head;
-    int idx = 0;
-    while (curr != NULL){
-        printf("Cliente %d\n", idx);
-        if (curr->pref){
-            printf("  Portate:\n");
-            portata *port = curr->pref;
-            while (port != NULL){
-                const char *assegnamento;
-
-                switch (port->a){
-                    case TRUE:
-                        assegnamento = "TRUE";
-                        break;
-                    case FALSE:
-                        assegnamento = "FALSE";
-                        break;
-                    case UNASSIGNED:
-                    default:
-                        assegnamento = "UNASSIGNED";
-                        break;
-                }
-
-                printf("    - %s (a=%s)\n",
-                       port->key ? port->key : "(null)",
-                       assegnamento);
-                port = port->next;
-            }
-        } else {
-            printf("  Portate: nessuna\n");
-        }
-        curr = curr->next;
-        idx++;
-    }
-}
-
-
-
-void print_gestisci_lista(gestisci_lista *liste){
-    if (liste == NULL){
-        printf("Nessuna lista da stampare\n");
-        return;
-    }
-    printf("----- lista clienti originali -----\n");
-    print_lista_clienti(liste->head_clienti);
-    printf("----- lista clienti ordinata -----\n");
-}
-
-
 
 /********************************dichiarazione funzioni********************************/
 
@@ -161,7 +64,6 @@ hashmap *create(){
     
 }
 
-
 //funzioni per inserire nella mappa
 void insert(hashmap *map, char *key, int last_id){
     unsigned int idx;
@@ -176,7 +78,6 @@ void insert(hashmap *map, char *key, int last_id){
     new_portata->next = curr;
     map->buckets[idx] = new_portata;
 
-    //free(key);
     return;
 }
 void insert_mod(hashmap *map, char *key, assegnamento a){
@@ -211,6 +112,9 @@ assegnamento search(hashmap *map, char *key, assegnamento state){
             {
                 return UNASSIGNED;
             }
+            else{
+                return FALSE;
+            }
             
         }
         curr = curr->next;
@@ -243,7 +147,7 @@ portata *search_id(hashmap *map_all, int id){
     }
     return curr;
 }
-//funzione per svuotare la mappa
+
 void free_map(hashmap *map){
     if (map == NULL) return;
     portata *curr = NULL, *tmp = NULL;
@@ -261,7 +165,6 @@ void free_map(hashmap *map){
     free(map->buckets);
     free(map);
 }
-
 /********************************dichiarazione ALTRE funzioni********************************/
 /*funzioni delle liste*/
 char *leggi_din(){
@@ -285,14 +188,17 @@ char *leggi_din(){
         buff[lung++] = (char)c;
     }
     if (c == EOF) {
-        free(buff);
-        return NULL;
+        if (lung == 0)
+        {
+            free(buff);
+            return NULL;
+        }
     }
     buff[lung] = '\0';
     char *buff_esatto = realloc(buff, lung + 1);
+
     return buff_esatto ? buff_esatto : buff;
 }
-
 clienti *crea_nodo(){
     clienti *node;
     node = (clienti*)malloc(sizeof(clienti));
@@ -301,7 +207,6 @@ clienti *crea_nodo(){
     node->prev = NULL;
     return node;
 }
-
 portata *crea_portata(){
     portata *node;
     node = (portata*)malloc(sizeof(portata));
@@ -316,23 +221,15 @@ clienti *inserisci_n(clienti *last, clienti *node){
     node->prev = last;
     return node;
 }
-
-
 int check_portata(portata *node, clienti *cliente){
 
     portata *tmp;
     int check = 0;
-
     if (cliente->pref == NULL)
     {
         return check;
     }
-
     tmp = cliente->pref;
-    /*creazione stringa negata la stringa negata*/
-    
-
-    /*verifico la presenza delle clausole*/
     while (tmp != NULL)
     {
         if (strcmp(node->key, tmp->key) == 0)
@@ -344,7 +241,6 @@ int check_portata(portata *node, clienti *cliente){
         }
         tmp = tmp->next;
     }
-    
     return check;
 }
 void elimina_nodo(clienti *node){
@@ -357,6 +253,7 @@ void elimina_nodo(clienti *node){
         port = aux_next;
     }
     free(node);
+    return;
 }
 
 gestisci_lista *inizializza(hashmap *map_all)
@@ -370,19 +267,14 @@ gestisci_lista *inizializza(hashmap *map_all)
     char delimiter[] = " ";
     char *richiesta = NULL;
     char *str;
-    printf("nuovo nodo\n");
     
     liste = (gestisci_lista*)malloc(sizeof(gestisci_lista));
     client_H = NULL;
     last = NULL;
     map_all->tot = 1;
     
-
-    
-    //prendo una stringa per volta dal file
     while((str = leggi_din()) != NULL){
         if (first == false){
-            
             
             new = crea_nodo();
             richiesta = strtok(str, delimiter);
@@ -403,13 +295,11 @@ gestisci_lista *inizializza(hashmap *map_all)
                     
                 }
                 
-                //check per vedere se presenti o meno e in caso rimuovere il nodo
                 rmv = check_portata(new_port, new);
                 if (rmv == 0)//tutto a posto
                 {
                     port_head = new->pref;
                     new->pref = new_port;
-                    //new->num++;
                     new_port->next = port_head;
                 }
 
@@ -423,6 +313,8 @@ gestisci_lista *inizializza(hashmap *map_all)
                 if (rmv == 2)//portata negata presente -> clausola sempre vera 
                 {   
                     elimina_nodo(new);
+                    free(new_port->key);
+                    free(new_port);
                     new = NULL;
                     break;
                 }
@@ -500,14 +392,14 @@ int get_dim(portata *head){
 /*gestione dell'inetro dpll*/
 portata *aggiungi_in_pila(hashmap *map_all,portata *head, portata *to_insert){
     insert_mod(map_all, to_insert->key, to_insert->a);
-    to_insert->id = 0;
+    
     return push(to_insert, head);
 }
 
 portata *rimuovi_da_pila(hashmap *map_all, int checkpoint, portata *head){
     int dim = get_dim(head);
     
-    while (dim > checkpoint)
+    while (dim > checkpoint && head != NULL)
     {
         insert_mod(map_all, head->key, UNASSIGNED);
         head = pop(head);
@@ -588,8 +480,7 @@ stato_cliente valuta_cliente(hashmap *map_all, clienti *node){
 }
 stato valuta_all(clienti *head, hashmap *map_all){
     stato_cliente stato_client;
-    bool tutto_sod = TRUE;
-
+    bool tutto_sod =true;
     while (head != NULL)
     {
         stato_client = valuta_cliente(map_all, head);
@@ -657,15 +548,18 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     stato_cliente statoC;
     clienti *tmp = head;
     portata *miglior_var = NULL, *aux = NULL, *result = NULL;
-    int best = -1; 
     int tot = map_all->tot;
-    int neg, pos, score, miglior_id=0;
+    int neg, pos, miglior_id = -1;
+    double score, best = -1.0;
+    double weight;
 
     contatori *counters = NULL;
+
     
 
     while (tmp != NULL)
-    {
+    {   
+        num_un = 0;
         statoC = valuta_cliente(map_all, tmp);
         if (statoC != VERA)
         {
@@ -712,13 +606,16 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
             {
                 if (search(map_all, aux->key, UNASSIGNED) == TRUE)
                 {
-                    if (aux->a == TRUE)
+                    if (aux->id >= 0 && aux->id < tot)
                     {
-                        counters[aux->id].pos++; 
-                    }
-                    
-                    else{
-                        counters[aux->id].neg++; 
+                        if (aux->a == TRUE)
+                        {
+                            counters[aux->id].pos++; 
+                        }
+                        
+                        else{
+                            counters[aux->id].neg++; 
+                        } 
                     }
                 }
                 aux = aux->next;
@@ -726,7 +623,7 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
         }
         tmp = tmp->next; 
     }
-    
+
     for (int i = 0; i < tot; i++)
     {
         neg = counters[i].neg;
@@ -735,8 +632,8 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
         if ((neg + pos)  == 0)
             continue;
         //formula per definire lo score del MOMs
-
-        score = (neg + pos) * pow(2, k) + (pos * neg);
+        weight = (k > 20) ? pow(2, 20) : pow(2, k);
+        score = (neg + pos) * weight + (pos * neg);
         if (score > best)
         {
             best = score;
@@ -746,6 +643,12 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     }
 
     miglior_var = search_id(map_all, miglior_id);
+    if (miglior_var == NULL)
+    {
+        free(counters);
+        return prendi_prima_unassigned(map_all);
+    }
+    
     result = crea_portata();
 
     result->key = strdup(miglior_var->key);
@@ -768,9 +671,12 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
     portata *unit = NULL;
     portata *scelta_var_check = NULL;
     assegnamento sod;
+    assegnamento a;
+    char *app_key;
     int dim_corr = get_dim(pila);
-
-    printf("nuova ricorsione\n");
+    int dopo_prop;
+    
+    
     while ((unit = estrai_unit(head, map_all)) != NULL)
     {
         sod = search(map_all, unit->key, unit->a);
@@ -788,10 +694,37 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
             result->key = strdup(unit->key);
             result->a = unit->a;
             pila = aggiungi_in_pila(map_all, pila, result);
+            //printf("scelgo unit %d %s\n", result->a, result->key);
+            
         }
+
+        else{
+            break;
+        }
+
     }
-    
+    //print_pila(pila);
     s = valuta_all(head, map_all);
+
+    /*DA TOGLIEREREEE
+    printf("s = ");
+    switch (s)
+    {
+        case CONFLITTO:
+            printf("CONFLITTO");
+            break;
+        case NON_RISOLTA:
+            printf("NON_RISOLTA");
+            break;
+        case SODDISFATTA:
+            printf("SODDISFATTA");
+            break;
+        default:
+            printf("STATO_SCONOSCIUTO");
+            break;
+    }
+    printf("\n");*/
+    
 
     if (s == CONFLITTO)
     {
@@ -807,28 +740,39 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
         return stato_parz;
     }
 
-    scelta_var_check = scegli_clausola(head, map_all);
-    //roba di appoggio
-    char *app_key = strdup(scelta_var_check->key);
-    assegnamento a = scelta_var_check->a;
+    dopo_prop = get_dim(pila);
 
-    insert_mod(map_all, scelta_var_check->key, scelta_var_check->a);
+    scelta_var_check = scegli_clausola(head, map_all);
+
+    if (scelta_var_check == NULL)
+    {
+        pila = rimuovi_da_pila(map_all, dim_corr, pila);
+        stato_parz->sat = false;
+        stato_parz->head_pila = pila;
+        return stato_parz;
+    }
+    
+    //roba di appoggio
+    app_key = strdup(scelta_var_check->key);
+    a = scelta_var_check->a;
+    //printf("scelgo %d %s\n", a, app_key);
+
     stato_parz->head_pila = aggiungi_in_pila(map_all, pila, scelta_var_check);
     stato_parz = dpll_ricorsiva(head, map_all, stato_parz); 
 
     pila = stato_parz->head_pila;
     if (stato_parz->sat == true)
     {
+        free(app_key);
         return stato_parz;
     }
     
-    pila = rimuovi_da_pila(map_all, dim_corr, pila);
+    pila = rimuovi_da_pila(map_all, dopo_prop, pila);
     scelta_var_check = NULL;
 
 
     if (a == FALSE)
     {
-       insert_mod(map_all, app_key, TRUE);
        scelta_var_check = crea_portata();
        scelta_var_check->key = strdup(app_key);
        scelta_var_check->a = TRUE;
@@ -837,7 +781,6 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
     
     else if (a == TRUE)
     {
-       insert_mod(map_all, app_key, FALSE);
        scelta_var_check = crea_portata();
        scelta_var_check->key = strdup(app_key);
        scelta_var_check->a = FALSE;
@@ -849,11 +792,14 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
 
     if (stato_parz->sat == true)
     {   
+        free(app_key);
         return stato_parz;
     }
 
     stato_parz->head_pila = rimuovi_da_pila(map_all, dim_corr, stato_parz->head_pila);
     stato_parz->sat = false;
+
+    free(app_key);
 
     return stato_parz;
 
@@ -866,35 +812,62 @@ void dpll(hashmap *map_all, gestisci_lista *liste){
     gestisci_ricorsioni *stato_fin = (gestisci_ricorsioni*)malloc(sizeof(gestisci_ricorsioni));
     stato_fin->head_pila = NULL;
     stato_fin->sat =false;
-    stato_fin = dpll_ricorsiva(head, map_all, stato_fin);
-    if (stato_fin->sat)
+    bool first = true;
+    int cont = 1;
+    do
     {
-        print_portate(stato_fin->head_pila);
-        return;
-    }
-    else{
-        printf("not sat\n");
-    }
+        stato_fin = dpll_ricorsiva(head, map_all, stato_fin);
+        if (stato_fin->sat == true)
+        {
+           break;
+        }
+        else{
+            clienti *to_remove = liste->last;
+            if (to_remove != NULL)
+            {
+                liste->last = to_remove->prev;
+                if (liste->last != NULL)
+                {
+                    liste->last->next =NULL;
+                }
+                else{
+                    liste->head_clienti = NULL;
+                }
+                
+            }
+            elimina_nodo(to_remove);
+            
+        }
+        if (first == true)
+        {
+            printf("KO\n");
+            first = false;
+        }
+        
+        printf("-%d\n", cont);
+        cont++;
+
+    } while (stato_fin->sat == false);
+    
+    return;
+    
 }
 int main(int argc, char const *argv[])
-{/*potrei tocliere clienti_H dalla struttura liste*/
+{
+    /*potrei tocliere clienti_H dalla struttura liste*/
 
     hashmap *hashmap_portate_all;
     gestisci_lista *liste;
 
     
     hashmap_portate_all = create();
-
-    printf("mappe create\n");
     /*inizializzazione delle liste*/
 
     liste = inizializza(hashmap_portate_all);
-    printf("inizializza\n");
 
     if (liste == NULL)
         return 0;
     //last = liste->last;
-    printf("entro in dpll\n");
     dpll(hashmap_portate_all, liste);
     //void dpll(hashmap_portate_all, liste);
 
