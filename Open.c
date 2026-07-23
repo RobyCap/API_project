@@ -230,15 +230,18 @@ int get_id(hashmap *map, char *key){
     return -1;
 }
 portata *search_id(hashmap *map_all, int id){
-    portata *curr = map_all->buckets[0];
-
-    while (curr != NULL){
-        if(curr->id == id){
-            return curr;
+    portata *curr = NULL;
+    for (int i = 0; i < hashmap_max; i++)
+    {
+        curr = map_all->buckets[i];
+        while (curr != NULL){
+            if(curr->id == id){
+                return curr;
+            }
+            curr = curr->next;
         }
-        curr = curr->next;
     }
-    return NULL;
+    return curr;
 }
 //funzione per svuotare la mappa
 void free_map(hashmap *map){
@@ -367,7 +370,6 @@ gestisci_lista *inizializza(hashmap *map_all)
     char delimiter[] = " ";
     char *richiesta = NULL;
     char *str;
-    char *neg;
     printf("nuovo nodo\n");
     
     liste = (gestisci_lista*)malloc(sizeof(gestisci_lista));
@@ -390,11 +392,9 @@ gestisci_lista *inizializza(hashmap *map_all)
 
                 if (richiesta[0] == '-')
                 {
-                    neg = strdup(richiesta + 1);
-                    new_port->key = strdup(neg);
-                    new_port->id = get_id(map_all, neg);
+                    new_port->key = strdup(richiesta + 1);
+                    new_port->id = get_id(map_all, new_port->key);
                     new_port->a = FALSE;
-                    neg = NULL;
                 }
                 else{
                     new_port->key = strdup(richiesta);
@@ -526,8 +526,11 @@ portata *estrai_unit(clienti *head, hashmap *map_all){
     {
 
         tmp = head->pref;
+        not_assigned = 0;
+        single = NULL;
         while (tmp != NULL)
         {
+            
             sod = search(map_all, tmp->key, tmp->a);
             if (sod == FALSE)
             {
@@ -540,10 +543,10 @@ portata *estrai_unit(clienti *head, hashmap *map_all){
             else{
                 not_assigned += 1;
                 single = tmp;
+                tmp = tmp->next;
             }
-            not_assigned = 0;
-            single = NULL;
-            tmp = tmp->next;
+            
+            
         }
         
         if ((not_assigned == 1) && (sod != TRUE))
@@ -637,7 +640,10 @@ portata *prendi_prima_unassigned(hashmap *map_all){
         while (curr){
             if (curr->a == UNASSIGNED)
             {
-                return curr;
+                portata *result = crea_portata();
+                result->key = strdup(curr->key);
+                result->a = TRUE;
+                return result;
             }
             
             curr = curr->next;
@@ -778,7 +784,7 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
         if (sod == UNASSIGNED)
         {
             insert_mod(map_all, unit->key, unit->a);
-            portata *result = result = crea_portata();
+            portata *result = crea_portata();
             result->key = strdup(unit->key);
             result->a = unit->a;
             pila = aggiungi_in_pila(map_all, pila, result);
@@ -822,7 +828,7 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
 
     if (a == FALSE)
     {
-       insert_mod(map_all, scelta_var_check->key, TRUE);
+       insert_mod(map_all, app_key, TRUE);
        scelta_var_check = crea_portata();
        scelta_var_check->key = strdup(app_key);
        scelta_var_check->a = TRUE;
@@ -831,7 +837,7 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
     
     else if (a == TRUE)
     {
-       insert_mod(map_all, scelta_var_check->key, FALSE);
+       insert_mod(map_all, app_key, FALSE);
        scelta_var_check = crea_portata();
        scelta_var_check->key = strdup(app_key);
        scelta_var_check->a = FALSE;
