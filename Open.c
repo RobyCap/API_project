@@ -4,9 +4,19 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define hashmap_max 100
 
-#define hashmap_max 50
-
+/*
+ * da fare:
+ * devo inizializzare tutto il vettore sfruttando la mappa (crea inizializza vettore)
+ * elimino la mappa
+ * uso nelle ricorsioni e nelle ricerche solo degli id
+ * parto da inizializza
+ * 
+ * 
+ *
+ * 
+ */
 typedef enum assegnamento { TRUE, UNASSIGNED, FALSE } assegnamento;
 typedef enum stato {CONFLITTO, NON_RISOLTA, SODDISFATTA} stato;
 typedef enum stato_cliente{FALSA, NON_DECISA, VERA} stato_cliente;
@@ -26,10 +36,12 @@ typedef struct clienti{
     portata *pref;
     struct clienti *prev;
     struct clienti *next;
+    stato_cliente stato_c;
 }clienti;
 typedef struct gestisci_lista{
     clienti *head_clienti;
     clienti *last;
+    portata *v;
 }gestisci_lista;
 typedef struct gestisci_ricorsioni{
     bool sat;
@@ -205,6 +217,8 @@ clienti *crea_nodo(){
     node->next = NULL;
     node->pref = NULL;
     node->prev = NULL;
+    node->stato_c = NON_DECISA;
+
     return node;
 }
 portata *crea_portata(){
@@ -232,7 +246,7 @@ int check_portata(portata *node, clienti *cliente){
     tmp = cliente->pref;
     while (tmp != NULL)
     {
-        if (strcmp(node->key, tmp->key) == 0)
+        if (node->id == tmp->id)
         {
             if(node->a == tmp->a)
                 check = 1; 
@@ -252,7 +266,6 @@ void elimina_pila(portata *head){
     while (head != NULL)
     {
         portata *app = head->next;
-        free(head->key);
         free(head);
         head = app;
     }
@@ -263,7 +276,6 @@ void elimina_nodo(clienti *node){
     while (port != NULL)
     {
         aux_next= port->next;
-        free(port->key);
         free(port);
         port = aux_next;
     }
@@ -278,6 +290,27 @@ void free_struct(clienti *head){
         head = app;
     }
     
+}
+portata *inizializza_vect(hashmap *map){
+
+    portata *vect, *tmp = NULL;
+    int id;
+    vect = (portata*)calloc(map->tot, sizeof(portata));
+
+    for (int i = 0; i < hashmap_max; i++)
+    {
+        tmp = map->buckets[i];
+        while (tmp != NULL)
+        {   
+            id = tmp->id;
+            vect[id].a = UNASSIGNED;
+            vect[id].key = strdup(tmp->key);
+            vect[id].next = NULL;
+            vect[id].id = -1;       
+            tmp = tmp->next;     
+        }
+    }
+    return vect;
 }
 gestisci_lista *inizializza(hashmap *map_all)
 {
@@ -307,12 +340,12 @@ gestisci_lista *inizializza(hashmap *map_all)
 
                 if (richiesta[0] == '-')
                 {
-                    new_port->key = strdup(richiesta + 1);
-                    new_port->id = get_id(map_all, new_port->key);
+                    new_port->key = NULL;
+                    new_port->id = get_id(map_all, richiesta + 1);
                     new_port->a = FALSE;
                 }
                 else{
-                    new_port->key = strdup(richiesta);
+                    new_port->key = NULL;
                     new_port->id = get_id(map_all, richiesta); 
                     new_port->a = TRUE;
                     
@@ -324,25 +357,18 @@ gestisci_lista *inizializza(hashmap *map_all)
                     port_head = new->pref;
                     new->pref = new_port;
                     new_port->next = port_head;
+                    if (rmv == 2)
+                    {
+                        new->stato_c = VERA;
+                    }
+                    
                 }
 
                 if (rmv == 1)//portata gia presente
                 {   
-                    free(new_port->key);
                     free(new_port);
                     new_port = NULL;
-                }
-
-                /*if (rmv == 2)//portata negata presente -> clausola sempre vera 
-                {   
-                    elimina_nodo(new);
-                    free(new_port->key);
-                    free(new_port);
-                    new_port = NULL;
-                    new = NULL;
-                    break;
-                }*/
-                
+                }                
                rmv = 0;
                richiesta = strtok(NULL, delimiter);
             }
@@ -371,14 +397,15 @@ gestisci_lista *inizializza(hashmap *map_all)
                 richiesta = strtok(NULL, delimiter);
                 last_id++;
                 map_all->tot++;
-            } 
+            }
+            liste->v = inizializza_vect(map_all);
             first = false;
             free(str);
         }
     }
     liste->head_clienti = client_H;
     liste->last = last;
-    
+    free_map(map_all);
     return liste;
 }
 /*gestione pila accettati*/
@@ -491,15 +518,18 @@ stato valuta_all(clienti *head, hashmap *map_all){
     bool tutto_sod =true;
     while (head != NULL)
     {
-        stato_client = valuta_cliente(map_all, head);
+        if (head->stato_c != VERA)
+        {
+            stato_client = valuta_cliente(map_all, head);
 
-        if (stato_client == NON_DECISA)
-        {
-            tutto_sod = false;
-        }
-        if (stato_client == FALSA)
-        {
-            return CONFLITTO;
+            if (stato_client == NON_DECISA)
+            {
+                tutto_sod = false;
+            }
+            if (stato_client == FALSA)
+            {
+                return CONFLITTO;
+            }
         }
         head = head->next;
         
@@ -560,20 +590,23 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     while (tmp != NULL)
     {   
         num_un = 0;
-        statoC = valuta_cliente(map_all, tmp);
-        if (statoC != VERA)
+        if (tmp->stato_c != VERA)
         {
-            num_un = conta_unassigned(map_all, tmp);
-        }
-        if (num_un > 0)
-        {
-            if (k > 0 && num_un < k)
+            statoC = valuta_cliente(map_all, tmp);
+            if (statoC != VERA)
             {
-                k = num_un;
+                num_un = conta_unassigned(map_all, tmp);
             }
-            else if (k < 0)
+            if (num_un > 0)
             {
-                k = num_un;
+                if (k > 0 && num_un < k)
+                {
+                    k = num_un;
+                }
+                else if (k < 0)
+                {
+                    k = num_un;
+                }
             }
         }
         tmp = tmp->next;
@@ -594,29 +627,32 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
 
     while (tmp != NULL)
     {
-        statoC = valuta_cliente(map_all, tmp);
-
-        if ((statoC != VERA) && (conta_unassigned(map_all, tmp) == k))
+        if (tmp->stato_c != VERA)
         {
-            aux = tmp->pref;
-            while (aux != NULL)
+            statoC = valuta_cliente(map_all, tmp);
+
+            if ((statoC != VERA) && (conta_unassigned(map_all, tmp) == k))
             {
-                if (search(map_all, aux->key, UNASSIGNED) == TRUE)
+                aux = tmp->pref;
+                while (aux != NULL)
                 {
-                    if (aux->id >= 0 && aux->id < tot)
+                    if (search(map_all, aux->key, UNASSIGNED) == TRUE)
                     {
-                        if (aux->a == TRUE)
+                        if (aux->id >= 0 && aux->id < tot)
                         {
-                            counters[aux->id].pos++; 
+                            if (aux->a == TRUE)
+                            {
+                                counters[aux->id].pos++; 
+                            }
+                            
+                            else{
+                                counters[aux->id].neg++; 
+                            } 
                         }
-                        
-                        else{
-                            counters[aux->id].neg++; 
-                        } 
                     }
-                }
-                aux = aux->next;
-            }  
+                    aux = aux->next;
+                }  
+            }
         }
         tmp = tmp->next; 
     }
@@ -659,6 +695,7 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     return result;
 }
 gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ricorsioni *stato_parz){
+    //CONTINUA DA QUIIIII
     stato s;
     portata *pila = stato_parz->head_pila;
     portata *unit = NULL;
@@ -822,23 +859,28 @@ void dpll(hashmap *map_all, gestisci_lista *liste){
 int main(int argc, char const *argv[])
 {
     hashmap *hashmap_portate_all;
+    portata *vect;
     gestisci_lista *liste;
     hashmap_portate_all = create();
     /*inizializzazione delle liste*/
 
     liste = inizializza(hashmap_portate_all);
+    vect = liste->v;
 
     if (liste == NULL)
         return 0;
+
     dpll(hashmap_portate_all, liste);
     printf("OK\n");
 
     /*elimina heap*/
 
 
-    free_map(hashmap_portate_all);
+    free_map(hashmap_portate_all);//da mettere sotto vect
     free_struct(liste->head_clienti);
     free(liste);
+
+    //evo ripulire vect
     fflush(stdout);
 
     return 0;
