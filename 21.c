@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define hashmap_max 100
+#define hashmap_max 1000
 
 /*
  * da fare:
@@ -17,6 +17,7 @@
  *
  * 
  */
+int tot_var;
 typedef enum assegnamento { TRUE, UNASSIGNED, FALSE } assegnamento;
 typedef enum stato {CONFLITTO, NON_RISOLTA, SODDISFATTA} stato;
 typedef enum stato_cliente{FALSA, NON_DECISA, VERA} stato_cliente;
@@ -53,7 +54,67 @@ typedef struct contatori{
 }contatori;
 
 /********************************dichiarazione funzioni********************************/
+//ripulisci struct
+void elimina_port(portata *node){
+    free(node->key);
+    free(node);
+    return;
+}
+void elimina_pila(portata *head){
+    while (head != NULL)
+    {
+        portata *app = head->next;
+        free(head);
+        head = app;
+    }
+    return;
+}
+void elimina_nodo(clienti *node){
+    portata *port = node->pref, *aux_next;
+    while (port != NULL)
+    {
+        aux_next= port->next;
+        free(port);
+        port = aux_next;
+    }
+    free(node);
+    return;
+}
+void free_vect(portata *vect){
 
+    for (int i = 0; i < tot_var; i++)
+    {
+        free(vect[i].key);
+    }
+    free(vect);
+    return;
+}
+void free_struct(clienti *head){
+    while (head != NULL)
+    {
+        clienti * app = head->next;
+        elimina_nodo(head);
+        head = app;
+    }
+    
+}
+void free_map(hashmap *map){
+    if (map == NULL) return;
+    portata *curr = NULL, *tmp = NULL;
+    for (int i = 0; i < hashmap_max; i++)
+    {
+        curr = map->buckets[i];
+        while (curr != NULL)
+        {
+            tmp = curr;
+            curr = curr->next;
+            free(tmp->key);
+            free(tmp);
+        }
+    }
+    free(map->buckets);
+    free(map);
+}
 /*gestione hash*/
 // funzione dbj2 di hashing
 unsigned long hash(char *str) {
@@ -92,45 +153,18 @@ void insert(hashmap *map, char *key, int last_id){
 
     return;
 }
-void insert_mod(hashmap *map, char *key, assegnamento a){
-    unsigned int idx = hash(key);
-
-    portata *curr = map->buckets[idx];
-
-    while (curr != NULL){
-        if(strcmp(curr->key, key) == 0){
-            curr->a = a;
-            return;
-        }
-        curr = curr->next;
-    }
-    return;
-}
 
 //funzione per cercare nella mappa
-assegnamento search(hashmap *map, char *key, assegnamento state){
+assegnamento search(portata *v, int id, assegnamento state){
 
-    unsigned int idx = hash(key);
-    portata *curr = map->buckets[idx];
-
-    while (curr != NULL){
-        if(strcmp(curr->key, key) == 0){
-            if (curr->a == state)
-            {
-                return TRUE;
-            }
-        
-            else if (curr->a == UNASSIGNED)
-            {
-                return UNASSIGNED;
-            }
-            else{
-                return FALSE;
-            }
-            
-        }
-        curr = curr->next;
+    if (v[id].a == state)
+    {
+        return TRUE;
     }
+    else if(v[id].a == UNASSIGNED){
+        return UNASSIGNED;      
+    }
+
     return FALSE;
 }
 int get_id(hashmap *map, char *key){
@@ -145,38 +179,7 @@ int get_id(hashmap *map, char *key){
     }
     return -1;
 }
-portata *search_id(hashmap *map_all, int id){
-    portata *curr = NULL;
-    for (int i = 0; i < hashmap_max; i++)
-    {
-        curr = map_all->buckets[i];
-        while (curr != NULL){
-            if(curr->id == id){
-                return curr;
-            }
-            curr = curr->next;
-        }
-    }
-    return curr;
-}
 
-void free_map(hashmap *map){
-    if (map == NULL) return;
-    portata *curr = NULL, *tmp = NULL;
-    for (int i = 0; i < hashmap_max; i++)
-    {
-        curr = map->buckets[i];
-        while (curr != NULL)
-        {
-            tmp = curr;
-            curr = curr->next;
-            free(tmp->key);
-            free(tmp);
-        }
-    }
-    free(map->buckets);
-    free(map);
-}
 /********************************dichiarazione ALTRE funzioni********************************/
 /*funzioni delle liste*/
 char *leggi_din(){
@@ -257,40 +260,6 @@ int check_portata(portata *node, clienti *cliente){
     }
     return check;
 }
-void elimina_port(portata *node){
-    free(node->key);
-    free(node);
-    return;
-}
-void elimina_pila(portata *head){
-    while (head != NULL)
-    {
-        portata *app = head->next;
-        free(head);
-        head = app;
-    }
-    return;
-}
-void elimina_nodo(clienti *node){
-    portata *port = node->pref, *aux_next;
-    while (port != NULL)
-    {
-        aux_next= port->next;
-        free(port);
-        port = aux_next;
-    }
-    free(node);
-    return;
-}
-void free_struct(clienti *head){
-    while (head != NULL)
-    {
-        clienti * app = head->next;
-        elimina_nodo(head);
-        head = app;
-    }
-    
-}
 portata *inizializza_vect(hashmap *map){
 
     portata *vect, *tmp = NULL;
@@ -304,7 +273,7 @@ portata *inizializza_vect(hashmap *map){
         {   
             id = tmp->id;
             vect[id].a = UNASSIGNED;
-            vect[id].key = strdup(tmp->key);
+            vect[id].key = NULL;
             vect[id].next = NULL;
             vect[id].id = -1;       
             tmp = tmp->next;     
@@ -398,6 +367,7 @@ gestisci_lista *inizializza(hashmap *map_all)
                 last_id++;
                 map_all->tot++;
             }
+            tot_var = map_all->tot;
             liste->v = inizializza_vect(map_all);
             first = false;
             free(str);
@@ -434,52 +404,60 @@ int get_dim(portata *head){
     return dimensione;
 }
 /*gestione dell'inetro dpll*/
-portata *aggiungi_in_pila(hashmap *map_all,portata *head, portata *to_insert){
-    insert_mod(map_all, to_insert->key, to_insert->a);    
+portata *aggiungi_in_pila(portata *v,portata *head, portata *to_insert){
+    v[to_insert->id].a = to_insert->a;    
     return push(to_insert, head);
 }
-portata *rimuovi_da_pila(hashmap *map_all, int checkpoint, portata *head){
+portata *rimuovi_da_pila(portata *v, int checkpoint, portata *head){
     int dim = get_dim(head);
     
     while (dim > checkpoint && head != NULL)
     {
-        insert_mod(map_all, head->key, UNASSIGNED);
+        
+        v[head->id].a = UNASSIGNED;
         head = pop(head);
         dim--;
     }
     return head;
 }
-portata *estrai_unit(clienti *head, hashmap *map_all){
+portata *estrai_unit(clienti *head, portata *vect){
     portata *tmp, *single = NULL;
     assegnamento sod = FALSE;
     int not_assigned = 0;
 
     while (head != NULL)
     {
-        tmp = head->pref;
-        not_assigned = 0;
-        single = NULL;
-        while (tmp != NULL)
+        if (head->stato_c != VERA)
         {
-            
-            sod = search(map_all, tmp->key, tmp->a);
-            if (sod == FALSE)
+            tmp = head->pref;
+            not_assigned = 0;
+            single = NULL;
+            while (tmp != NULL)
+            {   
+                if (vect[tmp->id].a == tmp->a)
+                {   
+                    sod = TRUE;
+                    break;
+                }
+                
+                else if (vect[tmp->id].a == UNASSIGNED)
+                {
+                    not_assigned += 1;
+                    single = tmp;
+                    sod = UNASSIGNED;
+                    tmp = tmp->next;
+                }
+
+                else{
+                    sod = FALSE;
+                    tmp = tmp->next;
+                }
+                
+            }
+            if ((not_assigned == 1) && (sod != TRUE))
             {
-                tmp = tmp->next;
-            }
-            else if (sod == TRUE)
-            {
-                break;
-            }
-            else{
-                not_assigned += 1;
-                single = tmp;
-                tmp = tmp->next;
-            }
-        }
-        if ((not_assigned == 1) && (sod != TRUE))
-        {
-            return single;
+                return single;
+            }   
         }
         
         head = head->next;
@@ -487,13 +465,13 @@ portata *estrai_unit(clienti *head, hashmap *map_all){
     
     return NULL;
 }
-stato_cliente valuta_cliente(hashmap *map_all, clienti *node){
+stato_cliente valuta_cliente(portata *v, clienti *node){
     portata *tmp = node->pref;
     stato_cliente state = FALSA;
     assegnamento a;
     while (tmp != NULL)
     {
-        a = search(map_all, tmp->key, tmp->a);
+        a = search(v, tmp->id, tmp->a);
         if (a == TRUE)
         {
             return VERA;
@@ -513,14 +491,14 @@ stato_cliente valuta_cliente(hashmap *map_all, clienti *node){
     return state;
 
 }
-stato valuta_all(clienti *head, hashmap *map_all){
+stato valuta_all(clienti *head, portata *v){
     stato_cliente stato_client;
     bool tutto_sod =true;
     while (head != NULL)
     {
         if (head->stato_c != VERA)
         {
-            stato_client = valuta_cliente(map_all, head);
+            stato_client = valuta_cliente(v, head);
 
             if (stato_client == NON_DECISA)
             {
@@ -542,12 +520,12 @@ stato valuta_all(clienti *head, hashmap *map_all){
         return NON_RISOLTA;
     }
 }
-int conta_unassigned(hashmap *map_all, clienti *cliente){
+int conta_unassigned(portata *v, clienti *cliente){
     int un = 0;
     portata* portate = cliente->pref;
     while (portate != NULL)
     {
-        if (search(map_all, portate->key, portate->a) == UNASSIGNED)
+        if (search(v, portate->id, portate->a) == UNASSIGNED)
         {
             un++;
         }
@@ -555,36 +533,32 @@ int conta_unassigned(hashmap *map_all, clienti *cliente){
     }
     return un;
 }
-portata *prendi_prima_unassigned(hashmap *map_all){
-    portata *curr;
-    for (unsigned int bucket = 0; bucket < hashmap_max; bucket++){
-        curr = map_all->buckets[bucket];
-        if (curr == NULL){
-            continue;
+portata *prendi_prima_unassigned(portata *v){
+    for (int i = 0; i < tot_var; i++)
+    {
+        if (v[i].a == UNASSIGNED)
+        {
+            portata *result;
+            result = crea_portata();
+            result->a = TRUE;
+            result->id = i;
+            return result;
         }
-        while (curr){
-            if (curr->a == UNASSIGNED)
-            {
-                portata *result = crea_portata();
-                result->key = strdup(curr->key);
-                result->a = TRUE;
-                return result;
-            }
-            curr = curr->next;
-        }
+        
     }
+    
+
     return NULL;
 }
-portata * scegli_clausola(clienti *head, hashmap *map_all){
+portata * scegli_clausola(clienti *head, portata *vect){
     /*implemento una specie di versione del MOMs*/
     int k =-1, num_un = 0;
     stato_cliente statoC;
     clienti *tmp = head;
-    portata *miglior_var = NULL, *aux = NULL, *result = NULL;
-    int tot = map_all->tot;
+    portata *aux = NULL, *result = NULL;
     int neg, pos, miglior_id = -1;
     double score, best = -1.0;
-    double weight;
+    //double weight;
     contatori *counters = NULL;
 
     while (tmp != NULL)
@@ -592,10 +566,10 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
         num_un = 0;
         if (tmp->stato_c != VERA)
         {
-            statoC = valuta_cliente(map_all, tmp);
+            statoC = valuta_cliente(vect, tmp);
             if (statoC != VERA)
             {
-                num_un = conta_unassigned(map_all, tmp);
+                num_un = conta_unassigned(vect, tmp);
             }
             if (num_un > 0)
             {
@@ -613,14 +587,14 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     }
     if (k == -1)
     {
-        return prendi_prima_unassigned(map_all); 
+        return prendi_prima_unassigned(vect); 
     }
     
-    counters = (contatori*)calloc(tot, sizeof(contatori));
+    counters = (contatori*)calloc(tot_var, sizeof(contatori));
     
     if (counters == NULL)
     {
-        return prendi_prima_unassigned(map_all);
+        return prendi_prima_unassigned(vect);
     }
 
     tmp = head;
@@ -629,16 +603,16 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     {
         if (tmp->stato_c != VERA)
         {
-            statoC = valuta_cliente(map_all, tmp);
+            statoC = valuta_cliente(vect, tmp);
 
-            if ((statoC != VERA) && (conta_unassigned(map_all, tmp) == k))
+            if ((statoC != VERA) && (conta_unassigned(vect, tmp) == k))
             {
                 aux = tmp->pref;
                 while (aux != NULL)
                 {
-                    if (search(map_all, aux->key, UNASSIGNED) == TRUE)
+                    if (search(vect, aux->id, UNASSIGNED) == TRUE)
                     {
-                        if (aux->id >= 0 && aux->id < tot)
+                        if (aux->id >= 0 && aux->id < tot_var)
                         {
                             if (aux->a == TRUE)
                             {
@@ -657,7 +631,7 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
         tmp = tmp->next; 
     }
 
-    for (int i = 0; i < tot; i++)
+    for (int i = 0; i < tot_var; i++)
     {
         neg = counters[i].neg;
         pos = counters[i].pos;
@@ -665,24 +639,24 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
         if ((neg + pos)  == 0)
             continue;
         //formula per definire lo score del MOMs
-        weight = (k > 20) ? 1 << 20 : 1 << k;
-        score = (neg + pos) * weight + (pos * neg);
+        //weight = (k > 20) ? 1 << 20 : 1 << k;
+        score = (neg + pos) * (1<<k) + (pos * neg);
         if (score > best)
         {
             best = score;
             miglior_id = i;
         }
     }
-    miglior_var = search_id(map_all, miglior_id);
-    if (miglior_var == NULL)
+    
+    if (miglior_id < 0 || miglior_id > tot_var)
     {
         free(counters);
-        return prendi_prima_unassigned(map_all);
+        return prendi_prima_unassigned(vect);
     }
     
     result = crea_portata();
 
-    result->key = strdup(miglior_var->key);
+    result->id = miglior_id;
     
     if (counters[miglior_id].neg <= counters[miglior_id].pos)
     {
@@ -694,35 +668,36 @@ portata * scegli_clausola(clienti *head, hashmap *map_all){
     free(counters);
     return result;
 }
-gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ricorsioni *stato_parz){
-    //CONTINUA DA QUIIIII
+gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricorsioni *stato_parz){
+    
     stato s;
     portata *pila = stato_parz->head_pila;
     portata *unit = NULL;
     portata *scelta_var_check = NULL;
     assegnamento sod;
     assegnamento a;
-    char *app_key;
+    int app_id;
     int dim_corr = get_dim(pila);
     int dopo_prop;
     
-    while ((unit = estrai_unit(head, map_all)) != NULL)
+    while ((unit = estrai_unit(head, vect)) != NULL)
     {
-        sod = search(map_all, unit->key, unit->a);
+        sod = search(vect, unit->id, unit->a);
         if (sod == FALSE)
         {
-            pila = rimuovi_da_pila(map_all, dim_corr, pila);
+            pila = rimuovi_da_pila(vect, dim_corr, pila);
             stato_parz->sat = false;
             stato_parz->head_pila = pila;
             return stato_parz;
         }
         if (sod == UNASSIGNED)
         {
-            insert_mod(map_all, unit->key, unit->a);
+            //insert_mod(vect, unit->id, unit->a);
+            vect[unit->id].a = unit->a;
             portata *result = crea_portata();
-            result->key = strdup(unit->key);
+            result->id = unit->id;
             result->a = unit->a;
-            pila = aggiungi_in_pila(map_all, pila, result);
+            pila = aggiungi_in_pila(vect, pila, result);
             
         }
 
@@ -731,11 +706,11 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
         }
 
     }
-    s = valuta_all(head, map_all);
+    s = valuta_all(head, vect);
 
     if (s == CONFLITTO)
     {
-        pila = rimuovi_da_pila(map_all, dim_corr, pila);
+        pila = rimuovi_da_pila(vect, dim_corr, pila);
         stato_parz->sat = false;
         stato_parz->head_pila = pila;
         return stato_parz;
@@ -749,68 +724,63 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, hashmap *map_all, gestisci_ri
 
     dopo_prop = get_dim(pila);
 
-    scelta_var_check = scegli_clausola(head, map_all);
+    scelta_var_check = scegli_clausola(head, vect);
 
     if (scelta_var_check == NULL)
     {
-        pila = rimuovi_da_pila(map_all, dim_corr, pila);
+        pila = rimuovi_da_pila(vect, dim_corr, pila);
         stato_parz->sat = false;
         stato_parz->head_pila = pila;
         return stato_parz;
     }
     
     //roba di appoggio
-    app_key = strdup(scelta_var_check->key);
+    app_id = scelta_var_check->id;
     a = scelta_var_check->a;
 
-    stato_parz->head_pila = aggiungi_in_pila(map_all, pila, scelta_var_check);
-    stato_parz = dpll_ricorsiva(head, map_all, stato_parz); 
+    stato_parz->head_pila = aggiungi_in_pila(vect, pila, scelta_var_check);
+    stato_parz = dpll_ricorsiva(head, vect, stato_parz); 
 
     pila = stato_parz->head_pila;
     if (stato_parz->sat == true)
     {
-        free(app_key);
         return stato_parz;
     }
     
-    pila = rimuovi_da_pila(map_all, dopo_prop, pila);
+    pila = rimuovi_da_pila(vect, dopo_prop, pila);
     scelta_var_check = NULL;
 
 
     if (a == FALSE)
     {
        scelta_var_check = crea_portata();
-       scelta_var_check->key = strdup(app_key);
+       scelta_var_check->id = app_id;
        scelta_var_check->a = TRUE;
-       pila = aggiungi_in_pila(map_all, pila, scelta_var_check);
+       pila = aggiungi_in_pila(vect, pila, scelta_var_check);
     }
     
     else if (a == TRUE)
     {
        scelta_var_check = crea_portata();
-       scelta_var_check->key = strdup(app_key);
+       scelta_var_check->id = app_id;
        scelta_var_check->a = FALSE;
-       pila = aggiungi_in_pila(map_all, pila, scelta_var_check);
+       pila = aggiungi_in_pila(vect, pila, scelta_var_check);
     }
 
     stato_parz->head_pila = pila;
-    stato_parz = dpll_ricorsiva(head, map_all, stato_parz);
+    stato_parz = dpll_ricorsiva(head, vect, stato_parz);
 
     if (stato_parz->sat == true)
     {   
-        free(app_key);
         return stato_parz;
     }
 
-    stato_parz->head_pila = rimuovi_da_pila(map_all, dim_corr, stato_parz->head_pila);
+    stato_parz->head_pila = rimuovi_da_pila(vect, dim_corr, stato_parz->head_pila);
     stato_parz->sat = false;
-
-    free(app_key);
-
     return stato_parz;
 
 }
-void dpll(hashmap *map_all, gestisci_lista *liste){
+void dpll(portata *vect, gestisci_lista *liste){
 
     clienti *head = liste->head_clienti; 
     gestisci_ricorsioni *stato_fin = (gestisci_ricorsioni*)malloc(sizeof(gestisci_ricorsioni));
@@ -820,7 +790,7 @@ void dpll(hashmap *map_all, gestisci_lista *liste){
     int cont = 1;
     do
     {
-        stato_fin = dpll_ricorsiva(head, map_all, stato_fin);
+        stato_fin = dpll_ricorsiva(head, vect, stato_fin);
         elimina_pila(stato_fin->head_pila);
         stato_fin->head_pila = NULL;
         if (stato_fin->sat == true)
@@ -866,18 +836,14 @@ int main(int argc, char const *argv[])
 
     liste = inizializza(hashmap_portate_all);
     vect = liste->v;
-
     if (liste == NULL)
         return 0;
 
-    dpll(hashmap_portate_all, liste);
+    dpll(vect, liste);
     printf("OK\n");
-
     /*elimina heap*/
-
-
-    free_map(hashmap_portate_all);//da mettere sotto vect
     free_struct(liste->head_clienti);
+    free_vect(vect);
     free(liste);
 
     //evo ripulire vect
