@@ -888,6 +888,5 @@ int main(int argc, char const *argv[])
     free_struct(liste->head_clienti);
     free(vect);
     free(liste);
-    fflush(stdout);
     return 0;
 }
