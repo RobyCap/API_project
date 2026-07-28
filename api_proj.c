@@ -6,17 +6,6 @@
 
 #define hashmap_max 1000
 
-/*
- * da fare:
- * devo inizializzare tutto il vettore sfruttando la mappa (crea inizializza vettore)
- * elimino la mappa
- * uso nelle ricorsioni e nelle ricerche solo degli id
- * parto da inizializza
- * 
- * 
- *
- * 
- */
 int tot_var;
 typedef enum assegnamento { TRUE, UNASSIGNED, FALSE } assegnamento;
 typedef enum stato {CONFLITTO, NON_RISOLTA, SODDISFATTA} stato;
@@ -37,8 +26,8 @@ typedef struct clienti{
     portata *pref;
     struct clienti *prev;
     struct clienti *next;
-    stato_cliente stato_c;
-    bool unit;
+    stato_cliente stato_in;
+    int conta_un;
 }clienti;
 typedef struct gestisci_lista{
     clienti *head_clienti;
@@ -53,7 +42,19 @@ typedef struct contatori{
     int pos;
     int neg;
 }contatori;
-
+typedef struct occur{
+    clienti *cliente;
+    assegnamento a;
+    struct occur *next;
+}occur;
+typedef struct unit_node {
+    clienti *rif;
+    struct unit_node *next;
+} unit_node;
+typedef struct gestisci_unit{
+    unit_node *head;
+    unit_node *last;
+}gestisci_unit;
 /********************************dichiarazione funzioni********************************/
 //ripulisci struct
 void elimina_port(portata *node){
@@ -107,6 +108,18 @@ void free_map(hashmap *map){
     free(map->buckets);
     free(map);
 }
+void elimina_occ(occur **occ){
+    for (int i = 0; i < tot_var; i++)
+    {
+        while (occ[i] != NULL)
+        {
+            occur *app = occ[i]->next;
+            free(occ[i]);
+            occ[i] = app;
+        }
+    }
+     
+}
 /*gestione hash*/
 // funzione dbj2 di hashing
 unsigned long hash(char *str) {
@@ -118,7 +131,6 @@ unsigned long hash(char *str) {
         return hash % hashmap_max;
 
 }
-
 //funzione per creare la mappa
 hashmap *create(){
 
@@ -128,7 +140,6 @@ hashmap *create(){
     return map;
     
 }
-
 //funzioni per inserire nella mappa
 void insert(hashmap *map, char *key, int last_id){
     unsigned int idx;
@@ -145,9 +156,7 @@ void insert(hashmap *map, char *key, int last_id){
 
     return;
 }
-
 //funzione per cercare nella mappa
-
 int get_id(hashmap *map, char *key){
     unsigned int idx = hash(key);
     portata *curr = map->buckets[idx];
@@ -160,7 +169,6 @@ int get_id(hashmap *map, char *key){
     }
     return -1;
 }
-
 /********************************dichiarazione ALTRE funzioni********************************/
 /*funzioni delle liste*/
 char *leggi_din(){
@@ -201,7 +209,8 @@ clienti *crea_nodo(){
     node->next = NULL;
     node->pref = NULL;
     node->prev = NULL;
-    node->stato_c = NON_DECISA;
+    node->stato_in = NON_DECISA;
+    node->conta_un = 0;
 
     return node;
 }
@@ -309,9 +318,9 @@ gestisci_lista *inizializza(hashmap *map_all)
                     new_port->next = port_head;
                     if (rmv == 2)
                     {
-                        new->stato_c = VERA;
+                        new->stato_in = VERA;
                     }
-                    
+                    new->conta_un++;
                 }
 
                 if (rmv == 1)//portata gia presente
@@ -368,21 +377,50 @@ int get_dim(portata *head){
     }
     return dimensione;
 }
-/*gestione dell'inetro dpll*/
+void clean_occ(occur **occ, clienti *to_remove){
+    portata *app = to_remove->pref;
+    occur *prev, *curr;
+    while (app != NULL)
+    {
+        curr = occ[app->id];
+        prev = NULL;
+        while (curr != NULL) {
+            if (curr->cliente == to_remove) {
+                if (prev == NULL) {
+                    occ[app->id] = curr->next;
+                } else {
+                    prev->next = curr->next;
+                }
+                free(curr);
+                break;
+            }
+            prev = curr;
+            curr = curr->next;
+        }
+        app = app->next;
+    }
+}
 portata *aggiungi_in_pila(portata *v,portata *head, portata *to_insert){
     v[to_insert->id].a = to_insert->a;
     if (to_insert == NULL)
         return head;
     to_insert->next = head;
-
     return to_insert;
 }
-portata *rimuovi_da_pila(portata *v, int checkpoint, portata *head){
+portata *rimuovi_da_pila(portata *v, int checkpoint, portata *head, occur **occ){
     int dim = get_dim(head);
-    
+    occur *app=NULL;
     while (dim > checkpoint && head != NULL)
     {
-        
+        app = occ[head->id];
+        while (app != NULL)
+        {
+            if (app->a != v[head->id].a)
+            {
+                app->cliente->conta_un++;
+            }
+            app = app->next;
+        }
         v[head->id].a = UNASSIGNED;
         portata *new_head;
         if (head == NULL)
@@ -395,55 +433,48 @@ portata *rimuovi_da_pila(portata *v, int checkpoint, portata *head){
     }
     return head;
 }
-portata *estrai_unit(clienti *head, portata *vect){
-    portata *tmp, *single = NULL;
-    assegnamento sod = FALSE;
-    int not_assigned = 0;
-
-    while (head != NULL)
+unit_node *unit_contr(portata *v, occur **occ, gestisci_unit * list, portata *to_add){
+    int id = to_add->id;
+    occur *app = occ[id];    
+    unit_node *tail = list->last;
+    while (app != NULL)
     {
-        if (head->stato_c != VERA)
-        {
-            tmp = head->pref;
-            not_assigned = 0;
-            single = NULL;
-            while (tmp != NULL)
-            {   
-                if (vect[tmp->id].a == tmp->a)
-                {   
-                    sod = TRUE;
-                    break;
-                }
-                
-                else if (vect[tmp->id].a == UNASSIGNED)
+        if (app->a != v[id].a) {
+            app->cliente->conta_un--;
+            if (app->cliente->conta_un == 1) {
+                unit_node *new = (unit_node*)malloc(sizeof(unit_node));
+                new->rif = app->cliente;
+                if (tail == NULL)
                 {
-                    not_assigned += 1;
-                    single = tmp;
-                    sod = UNASSIGNED;
-                    tmp = tmp->next;
+                    tail = new;
+                    list->head = new;
+                    new->next = NULL;
                 }
-
-                else{
-                    sod = FALSE;
-                    tmp = tmp->next;
+                else
+                {
+                    tail->next = new;
+                    new->next = NULL;
+                    tail = new;
                 }
-                
             }
-            if ((not_assigned == 1) && (sod != TRUE))
-            {
-                return single;
-            }   
         }
-        
-        head = head->next;
+        app = app->next;
     }
-    
-    return NULL;
+    return tail;
+}
+void ripristina_unit(gestisci_unit *lista) {
+    unit_node *curr = lista->head;
+    while (curr != NULL) {
+        unit_node *tmp = curr->next;
+        free(curr);
+        curr = tmp;
+    }
+    lista->head = NULL;
+    lista->last = NULL;
 }
 stato_cliente valuta_cliente(portata *v, clienti *node){
     portata *tmp = node->pref;
-    stato_cliente state = FALSA;
-    
+    stato_cliente state = FALSA; 
     while (tmp != NULL)
     {
         
@@ -463,16 +494,14 @@ stato_cliente valuta_cliente(portata *v, clienti *node){
     {
         return state;
     }
-    
     return state;
-
 }
 stato valuta_all(clienti *head, portata *v){
     stato_cliente stato_client;
     bool tutto_sod =true;
     while (head != NULL)
     {
-        if (head->stato_c != VERA)
+        if (head->stato_in != VERA)
         {
             stato_client = valuta_cliente(v, head);
 
@@ -519,11 +548,8 @@ portata *prendi_prima_unassigned(portata *v){
             result->a = TRUE;
             result->id = i;
             return result;
-        }
-        
+        }  
     }
-    
-
     return NULL;
 }
 portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
@@ -534,16 +560,15 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
     portata *aux = NULL, *result = NULL;
     int neg, pos, miglior_id = -1;
     double score, best = -1.0;
-
     while (tmp != NULL)
     {   
         num_un = 0;
-        if (tmp->stato_c != VERA)
+        if (tmp->stato_in != VERA)
         {
             statoC = valuta_cliente(vect, tmp);
             if (statoC != VERA)
             {
-                num_un = conta_unassigned(vect, tmp);
+                num_un = tmp->conta_un;
             }
             if (num_un > 0)
             {
@@ -569,22 +594,18 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
         counters[i].neg = 0;
         counters[i].pos = 0;
     }
-    
-    
     if (counters == NULL)
     {
         return prendi_prima_unassigned(vect);
     }
-
     tmp = head;
-
     while (tmp != NULL)
     {
-        if (tmp->stato_c != VERA)
+        if (tmp->stato_in != VERA)
         {
             statoC = valuta_cliente(vect, tmp);
 
-            if ((statoC != VERA) && (conta_unassigned(vect, tmp) == k))
+            if ((statoC != VERA) && (tmp->conta_un == k))
             {
                 aux = tmp->pref;
                 while (aux != NULL)
@@ -609,7 +630,6 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
         }
         tmp = tmp->next; 
     }
-
     for (int i = 0; i < tot_var; i++)
     {
         neg = counters[i].neg;
@@ -617,6 +637,7 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
 
         if ((neg + pos)  == 0)
             continue;
+
         //formula per definire lo score del MOMs
        
         score = (neg + pos) * (1<<k) + (pos * neg);
@@ -626,17 +647,13 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
             miglior_id = i;
         }
     }
-    
     if (miglior_id < 0 || miglior_id > tot_var)
     {
         
         return prendi_prima_unassigned(vect);
     }
-    
     result = crea_portata();
-
     result->id = miglior_id;
-    
     if (counters[miglior_id].neg <= counters[miglior_id].pos)
     {
         result->a = TRUE;
@@ -646,52 +663,61 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
     }
     return result;
 }
-gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricorsioni *stato_parz, contatori *counters){
-    
+gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricorsioni *stato_parz, contatori *counters, occur **occ, gestisci_unit *pila_unit){
     stato s;
     portata *pila = stato_parz->head_pila;
-    portata *unit = NULL;
-    portata *scelta_var_check = NULL;
-    
+    unit_node *scorri = NULL;
+    unit_node *unit = pila_unit->head, *tail = pila_unit->last;
+    portata *scelta_var_check = NULL, *app = NULL;
     assegnamento a;
     int app_id;
     int dim_corr = get_dim(pila);
     int dopo_prop;
-    
-
-    while ((unit = estrai_unit(head, vect)) != NULL)
-    {    
-        if (vect[unit->id].a != unit->a)
-        {
-
-            if (vect[unit->id].a == UNASSIGNED)
+    while(unit != NULL){
+        app = unit->rif->pref;
+        while (app != NULL)
+        {   
+            if (vect[app->id].a == app->a)
             {
-                vect[unit->id].a = unit->a;
+                break;
+            }
+            if (vect[app->id].a == UNASSIGNED)
+            {
+                vect[app->id].a = app->a;
                 portata *result = crea_portata();
-                result->id = unit->id;
-                result->a = unit->a;
+                result->id = app->id;
+                result->a = app->a;
                 pila = aggiungi_in_pila(vect, pila, result);
-                
+                tail = unit_contr(vect, occ, pila_unit, result);
+                pila_unit->last = tail;
+                break;
             }
-            else{
-                pila = rimuovi_da_pila(vect, dim_corr, pila);
-                stato_parz->sat = false;
-                stato_parz->head_pila = pila;
-                return stato_parz;
-            }
-            
-
+            app = app->next;
         }
-        else{
-            break;
+        if (app == NULL)
+        {
+            pila = rimuovi_da_pila(vect, dim_corr, pila, occ);      
+            ripristina_unit(pila_unit);
+            stato_parz->sat = false;
+            stato_parz->head_pila = pila;
+            return stato_parz;
         }
-
+        
+        scorri = unit->next;
+        free(unit);
+        pila_unit->head = scorri;
+        if (scorri == NULL) {
+            pila_unit->last = NULL;
+        }
+        unit = scorri;   
     }
+
     s = valuta_all(head, vect);
 
     if (s == CONFLITTO)
     {
-        pila = rimuovi_da_pila(vect, dim_corr, pila);
+        pila = rimuovi_da_pila(vect, dim_corr, pila, occ);
+        ripristina_unit(pila_unit);
         stato_parz->sat = false;
         stato_parz->head_pila = pila;
         return stato_parz;
@@ -702,14 +728,12 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricor
         stato_parz->head_pila = pila;
         return stato_parz;
     }
-
     dopo_prop = get_dim(pila);
-
     scelta_var_check = scegli_clausola(head, vect, counters);
-
     if (scelta_var_check == NULL)
     {
-        pila = rimuovi_da_pila(vect, dim_corr, pila);
+        pila = rimuovi_da_pila(vect, dim_corr, pila, occ);
+        ripristina_unit(pila_unit);
         stato_parz->sat = false;
         stato_parz->head_pila = pila;
         return stato_parz;
@@ -720,7 +744,9 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricor
     a = scelta_var_check->a;
 
     stato_parz->head_pila = aggiungi_in_pila(vect, pila, scelta_var_check);
-    stato_parz = dpll_ricorsiva(head, vect, stato_parz, counters); 
+    tail = unit_contr(vect, occ, pila_unit, scelta_var_check);
+    pila_unit->last = tail;
+    stato_parz = dpll_ricorsiva(head, vect, stato_parz, counters, occ, pila_unit); 
 
     pila = stato_parz->head_pila;
     if (stato_parz->sat == true)
@@ -728,9 +754,9 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricor
         return stato_parz;
     }
     
-    pila = rimuovi_da_pila(vect, dopo_prop, pila);
+    pila = rimuovi_da_pila(vect, dopo_prop, pila, occ);
+    ripristina_unit(pila_unit);
     scelta_var_check = NULL;
-
 
     if (a == FALSE)
     {
@@ -738,6 +764,7 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricor
        scelta_var_check->id = app_id;
        scelta_var_check->a = TRUE;
        pila = aggiungi_in_pila(vect, pila, scelta_var_check);
+       tail = unit_contr(vect, occ, pila_unit, scelta_var_check);
     }
     
     else if (a == TRUE)
@@ -746,17 +773,20 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricor
        scelta_var_check->id = app_id;
        scelta_var_check->a = FALSE;
        pila = aggiungi_in_pila(vect, pila, scelta_var_check);
+       tail = unit_contr(vect, occ, pila_unit, scelta_var_check);
     }
 
     stato_parz->head_pila = pila;
-    stato_parz = dpll_ricorsiva(head, vect, stato_parz, counters);
+    pila_unit->last = tail;
+    stato_parz = dpll_ricorsiva(head, vect, stato_parz, counters, occ, pila_unit);
 
     if (stato_parz->sat == true)
     {   
         return stato_parz;
     }
 
-    stato_parz->head_pila = rimuovi_da_pila(vect, dim_corr, stato_parz->head_pila);
+    stato_parz->head_pila = rimuovi_da_pila(vect, dim_corr, stato_parz->head_pila, occ);
+    ripristina_unit(pila_unit);
     stato_parz->sat = false;
     return stato_parz;
 
@@ -765,15 +795,40 @@ void dpll(portata *vect, gestisci_lista *liste){
 
     clienti *head = liste->head_clienti; 
     gestisci_ricorsioni *stato_fin = (gestisci_ricorsioni*)malloc(sizeof(gestisci_ricorsioni));
+    gestisci_unit *lista_pila = (gestisci_unit*)malloc(sizeof(gestisci_unit));
     stato_fin->head_pila = NULL;
     stato_fin->sat =false;
     bool first = true;
     int cont = 1;
-    contatori *counters = (contatori*)calloc(tot_var, sizeof(portata));
+    contatori *counters = (contatori*)calloc(tot_var, sizeof(contatori));
+    
+    occur **occ = (occur**)calloc(tot_var, sizeof(occur*));
 
+    clienti *curr_c = liste->head_clienti;
+    while (curr_c != NULL) {
+        portata *curr_p = curr_c->pref;
+        int cont = 0;
+
+        while (curr_p != NULL) {
+            
+            occur *nuovo_occ = (occur*)malloc(sizeof(occur));
+            nuovo_occ->cliente = curr_c;
+            nuovo_occ->a = curr_p->a; 
+            nuovo_occ->next = occ[curr_p->id];
+            occ[curr_p->id] = nuovo_occ;
+            cont++;
+            curr_p = curr_p->next;
+        }
+        curr_c->conta_un = cont;
+        curr_c = curr_c->next;
+        }
+    lista_pila->head = NULL;
+    lista_pila->last = NULL;
+
+    //posso vedere di fare una scnasione iniziale pe le unitarie
     do
     {
-        stato_fin = dpll_ricorsiva(head, vect, stato_fin, counters);
+        stato_fin = dpll_ricorsiva(head, vect, stato_fin, counters, occ, lista_pila);
         elimina_pila(stato_fin->head_pila);
         stato_fin->head_pila = NULL;
         if (stato_fin->sat == true)
@@ -792,6 +847,7 @@ void dpll(portata *vect, gestisci_lista *liste){
                 else{
                     liste->head_clienti = NULL;
                 }
+                clean_occ(occ, to_remove);
                 elimina_nodo(to_remove);
             }
         }
@@ -805,6 +861,9 @@ void dpll(portata *vect, gestisci_lista *liste){
         cont++;
 
     } while (stato_fin->sat == false);
+    elimina_occ(occ);
+    free(occ);
+    free(lista_pila);
     free(counters);
     free(stato_fin);
     return;
@@ -829,9 +888,6 @@ int main(int argc, char const *argv[])
     free_struct(liste->head_clienti);
     free(vect);
     free(liste);
-
-    //evo ripulire vect
     fflush(stdout);
-
     return 0;
 }
