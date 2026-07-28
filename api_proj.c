@@ -171,38 +171,6 @@ int get_id(hashmap *map, char *key){
 }
 /********************************dichiarazione ALTRE funzioni********************************/
 /*funzioni delle liste*/
-char *leggi_din(){
-    int alloca_max = 32;
-    int lung = 0;
-    char *buff = malloc(alloca_max);
-    int c;
-
-    if (buff == NULL)
-        return NULL;
-    while ((c = fgetc(stdin)) != '\n' && c != EOF){
-        if (lung + 1 >= alloca_max){
-            alloca_max *= 2;
-            char *nuovo = realloc(buff, alloca_max);
-            if (nuovo == NULL){
-                free(buff);
-                return NULL;
-            }
-            buff = nuovo;
-        }
-        buff[lung++] = (char)c;
-    }
-    if (c == EOF) {
-        if (lung == 0)
-        {
-            free(buff);
-            return NULL;
-        }
-    }
-    buff[lung] = '\0';
-    char *buff_esatto = realloc(buff, lung + 1);
-
-    return buff_esatto ? buff_esatto : buff;
-}
 clienti *crea_nodo(){
     clienti *node;
     node = (clienti*)malloc(sizeof(clienti));
@@ -277,18 +245,20 @@ gestisci_lista *inizializza(hashmap *map_all)
     clienti *client_H, *new, *last;
     portata *new_port, *port_head;
     bool first = true;
+    size_t char_in = 0;
+    int tot_char;
     int rmv = 0;
     int last_id = 0;
-    char delimiter[] = " ";
+    char delimiter[] = " \n";
     char *richiesta = NULL;
-    char *str;
+    char *str = NULL;
     
     liste = (gestisci_lista*)malloc(sizeof(gestisci_lista));
     client_H = NULL;
     last = NULL;
-    map_all->tot = 1;
+    map_all->tot = 0;
     
-    while((str = leggi_din()) != NULL){
+    while((tot_char = getline(&str, &char_in, stdin)) != -1){
         if (first == false){
             
             new = crea_nodo();
@@ -344,7 +314,6 @@ gestisci_lista *inizializza(hashmap *map_all)
                     }
                 }
             }
-            free(str);
         }
 
         else{
@@ -360,11 +329,19 @@ gestisci_lista *inizializza(hashmap *map_all)
             tot_var = map_all->tot;
             liste->v = inizializza_vect(map_all);
             first = false;
-            free(str);
+            
         }
+        free(str);
+        str = NULL;
+        char_in = 0;
     }
     liste->head_clienti = client_H;
     liste->last = last;
+    if (str != NULL)
+    {
+        free(str);
+    }
+    
     free_map(map_all);
     return liste;
 }
