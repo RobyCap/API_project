@@ -46,7 +46,7 @@ typedef struct formula{
     variable *v;
 }formula;
 
-/**************structs for the solver optimization****************/
+/**************Structures supporting solver optimizations****************/
 
 typedef struct solver_state{
     bool sat;
@@ -262,7 +262,7 @@ variable *initialize_variables(hashmap *map){
     return vect;
 }
 
-// it is used as linux getline() function
+// Portable replacement for the POSIX getline() function.
 long portable_getline(char **lineptr, size_t *n, FILE *stream) {
     if (lineptr == NULL || n == NULL || stream == NULL) {
         return -1;
@@ -585,10 +585,9 @@ variable *first_unassigned_variable(variable *v){
     return NULL;
 }
 
-//MOMs heuristic, slightly different from the originak is the count for the score
+//MOMs heuristic, slightly different from the original is the count for the score
 
 variable * choose_variable(clause *head, variable *vect, polarity_counts *counters){
-    /* MOMs heuristic variant */
     int k =-1, num_un = 0;
     clause_state clause_state_real_state;
     clause *tmp = head;
@@ -673,7 +672,7 @@ variable * choose_variable(clause *head, variable *vect, polarity_counts *counte
         if ((neg + pos)  == 0)
             continue;
 
-        // MOMs score formula.
+        // Compute the MOMs-inspired score.
 
         score = (neg + pos) * (1<<k) + (pos * neg);
         if (score > best)
@@ -829,7 +828,7 @@ solver_state *dpll_recursive(clause *head, variable *vect, solver_state *variabl
 
 }
 
-//dpll algorithm iteraro, the heart of this SAT sdolver
+//dpll algorithm iterator, the heart of this SAT sdolver
 void dpll(variable *vect, formula *current_formula){
 
     clause *head = current_formula->first_clause;
@@ -841,7 +840,7 @@ void dpll(variable *vect, formula *current_formula){
     int attempt_number = 1;
     polarity_counts *counters = (polarity_counts*)calloc(total_variables, sizeof(polarity_counts));
 
-    //this is one of the first optimization, i used an occurences list that tracks all the clauses with that 
+    //this is one of the first optimization, i use an occurrences list that tracks all the clauses with that 
     occurrence **occ = (occurrence**)calloc(total_variables, sizeof(occurrence*));
 
     clause *current_clause = current_formula->first_clause;
@@ -865,7 +864,7 @@ void dpll(variable *vect, formula *current_formula){
     units->head = NULL;
     units->last = NULL;
 
-    // Consider an initial scan for unit clauses here.
+    // Start the recursive search; unit assignments are propagated within dpll_recursive().
     do
     {
         search_result = dpll_recursive(head, vect, search_result, counters, occ, units);
