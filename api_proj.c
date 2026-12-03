@@ -4,27 +4,34 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+//this program is an optimized dppl algorithm that continues to search for satisfiabilty util it finds it, it works with POS
+//formulae
+
+//depends on how many possible variable you decide to have
 #define HASH_MAP_SIZE 1000
 
 int total_variables;
 
+
+/**************enumeration for identification of the possible states****************/
 typedef enum assignment { TRUE, UNASSIGNED, FALSE } assignment;
 typedef enum var_state {CONFLICT, NOT_RESOLVED, SATISFIED} var_state;
 typedef enum clause_state{NEGATIVE, NOT_DECIDED, POSITIVE} clause_state;
 
-/* Variable hash map */
+/**************struct for managing the formula****************/
 typedef struct variable{
     char *key;
     struct variable *next;
     assignment a;
     int id;
 } variable;
+
 typedef struct hashmap{
     variable **buckets;
     int tot;
 }hashmap;
 
-/* Formula clauses */
+
 typedef struct clause{
     variable *variables;
     struct clause *prev;
@@ -32,34 +39,45 @@ typedef struct clause{
     clause_state variable_state_initial;
     int unassigned_count;
 }clause;
+
 typedef struct formula{
     clause *first_clause;
     clause *last;
     variable *v;
 }formula;
+
+/**************structs for the solver optimization****************/
+
 typedef struct solver_state{
     bool sat;
     variable *stack_head;
 }solver_state;
+
 typedef struct polarity_counts{
     int pos;
     int neg;
 }polarity_counts;
+
 typedef struct occurrence{
     clause *containing_clause;
     assignment a;
     struct occurrence *next;
 }occurrence;
+
 typedef struct unit_node {
     clause *clause;
     struct unit_node *next;
 } unit_node;
+
 typedef struct unit_queue{
     unit_node *head;
     unit_node *last;
 }unit_queue;
-/* Function declarations */
-// Release allocated structures.
+
+
+/**************functions declaration****************/
+
+// Release allocated structures in order to avoid memory leak
 void free_variable(variable *node){
     free(node->key);
     free(node);
@@ -123,18 +141,19 @@ void free_occurrences(occurrence **occ){
     }
 
 }
-/* Hash map operations */
-// djb2 hash function.
+
+// Hash map operations
 unsigned long hash_string(char *str) {
 
         unsigned long hash_string = 5381;
         int c;
+        // djb2 hash function used
         while ((c = *str++))
             hash_string = ((hash_string << 5) + hash_string) + c;
         return hash_string % HASH_MAP_SIZE;
 
 }
-// Create the hash map.
+
 hashmap *create(){
 
     hashmap *map = (hashmap*)malloc(sizeof(hashmap));
@@ -143,7 +162,7 @@ hashmap *create(){
     return map;
 
 }
-// Insert variables into the hash map.
+
 void insert(hashmap *map, char *key, int last_id){
     unsigned int idx;
     variable *new_variable, *curr;
@@ -159,7 +178,7 @@ void insert(hashmap *map, char *key, int last_id){
 
     return;
 }
-// Look up a variable in the hash map.
+
 int get_variable_id(hashmap *map, char *key){
     unsigned int idx = hash_string(key);
     variable *curr = map->buckets[idx];
@@ -172,8 +191,8 @@ int get_variable_id(hashmap *map, char *key){
     }
     return -1;
 }
-/* Other functions */
-/* Formula and clause operations */
+
+// Formula and clause operations
 clause *create_clause(){
     clause *node;
     node = (clause*)malloc(sizeof(clause));
@@ -243,6 +262,7 @@ variable *initialize_variables(hashmap *map){
     return vect;
 }
 
+// it is used as linux getline() function
 long portable_getline(char **lineptr, size_t *n, FILE *stream) {
     if (lineptr == NULL || n == NULL || stream == NULL) {
         return -1;
@@ -282,6 +302,8 @@ long portable_getline(char **lineptr, size_t *n, FILE *stream) {
     return (long)pos;
 }
 
+//it extracts form the stdin file all the different variables and puts them inside the map in order to know their exact number
+//and create with precision the next structures
 formula *initialize_formula(hashmap *map_all)
 {
     formula *current_formula;
@@ -382,6 +404,7 @@ formula *initialize_formula(hashmap *map_all)
     free_map(map_all);
     return current_formula;
 }
+
 int stack_size(variable *head){
     int size = 0;
     while (head != NULL)
@@ -391,6 +414,7 @@ int stack_size(variable *head){
     }
     return size;
 }
+
 void remove_clause_occurrences(occurrence **occ, clause *to_remove){
     variable *app = to_remove->variables;
     occurrence *prev, *curr;
@@ -414,6 +438,8 @@ void remove_clause_occurrences(occurrence **occ, clause *to_remove){
         app = app->next;
     }
 }
+
+//in order to manage the correct assignments found this function can modify the stack were each correct assignment is stacked
 variable *push_assignment(variable *v,variable *head, variable *to_insert){
     v[to_insert->id].a = to_insert->a;
     if (to_insert == NULL)
@@ -486,6 +512,8 @@ void clear_unit_queue(unit_queue *queue) {
     queue->head = NULL;
     queue->last = NULL;
 }
+
+//evaluate the clause positive if at least one variable assignment is satisfied
 clause_state evaluate_clause(variable *v, clause *node){
     variable *tmp = node->variables;
     clause_state state = NEGATIVE;
@@ -510,6 +538,8 @@ clause_state evaluate_clause(variable *v, clause *node){
     }
     return state;
 }
+
+//evaluate the formula itself, so it evaluate every single clause if true
 var_state evaluate_formula(clause *head, variable *v){
     clause_state clause_state_real_state;
     bool formula_satisfied =true;
@@ -554,6 +584,9 @@ variable *first_unassigned_variable(variable *v){
     }
     return NULL;
 }
+
+//MOMs heuristic, slightly different from the originak is the count for the score
+
 variable * choose_variable(clause *head, variable *vect, polarity_counts *counters){
     /* MOMs heuristic variant */
     int k =-1, num_un = 0;
@@ -665,7 +698,9 @@ variable * choose_variable(clause *head, variable *vect, polarity_counts *counte
     }
     return result;
 }
-solver_state *solve_recursive(clause *head, variable *vect, solver_state *variable_state_part, polarity_counts *counters, occurrence **occ, unit_queue *units){
+
+//dpll algorithm itself
+solver_state *dpll_recursive(clause *head, variable *vect, solver_state *variable_state_part, polarity_counts *counters, occurrence **occ, unit_queue *units){
     var_state s;
     variable *stack = variable_state_part->stack_head;
     unit_node *next_unit = NULL;
@@ -748,7 +783,7 @@ solver_state *solve_recursive(clause *head, variable *vect, solver_state *variab
     variable_state_part->stack_head = push_assignment(vect, stack, selected_variable);
     tail = update_unit_clauses(vect, occ, units, selected_variable);
     units->last = tail;
-    variable_state_part = solve_recursive(head, vect, variable_state_part, counters, occ, units);
+    variable_state_part = dpll_recursive(head, vect, variable_state_part, counters, occ, units);
 
     stack = variable_state_part->stack_head;
     if (variable_state_part->sat == true)
@@ -780,7 +815,7 @@ solver_state *solve_recursive(clause *head, variable *vect, solver_state *variab
 
     variable_state_part->stack_head = stack;
     units->last = tail;
-    variable_state_part = solve_recursive(head, vect, variable_state_part, counters, occ, units);
+    variable_state_part = dpll_recursive(head, vect, variable_state_part, counters, occ, units);
 
     if (variable_state_part->sat == true)
     {
@@ -793,6 +828,8 @@ solver_state *solve_recursive(clause *head, variable *vect, solver_state *variab
     return variable_state_part;
 
 }
+
+//dpll algorithm iteraro, the heart of this SAT sdolver
 void dpll(variable *vect, formula *current_formula){
 
     clause *head = current_formula->first_clause;
@@ -804,6 +841,7 @@ void dpll(variable *vect, formula *current_formula){
     int attempt_number = 1;
     polarity_counts *counters = (polarity_counts*)calloc(total_variables, sizeof(polarity_counts));
 
+    //this is one of the first optimization, i used an occurences list that tracks all the clauses with that 
     occurrence **occ = (occurrence**)calloc(total_variables, sizeof(occurrence*));
 
     clause *current_clause = current_formula->first_clause;
@@ -830,7 +868,7 @@ void dpll(variable *vect, formula *current_formula){
     // Consider an initial scan for unit clauses here.
     do
     {
-        search_result = solve_recursive(head, vect, search_result, counters, occ, units);
+        search_result = dpll_recursive(head, vect, search_result, counters, occ, units);
         free_stack(search_result->stack_head);
         search_result->stack_head = NULL;
         if (search_result->sat == true)
