@@ -8,6 +8,14 @@ If the input formula is satisfiable, the program prints `OK`. If it is not, the 
 
 The input file is never modified. Clause removal only affects the formula held in memory during the current run.
 
+## Project background and authorship
+
+This project was created for the *Algoritmi e Principi dell'Informatica* course at Politecnico di Milano. It was originally developed for Linux and was made public after the course professor evaluated it; publication does not imply endorsement by the professor or the university.
+
+The SAT-solving algorithm and its logic were designed and written by the author. AI assistance was used for README editing and mechanical code-maintenance tasks, such as bulk identifier renaming; it was not used to develop or write the solver logic.
+
+The Linux version is in `linux_getline/api_proj.c` and uses the POSIX `getline()` function. The root-level `api_proj.c` uses a local `portable_getline()` implementation instead.
+
 ## Input format
 
 The program reads from standard input; it does not accept an input filename as a command-line argument.
@@ -39,24 +47,24 @@ gcc -Wall -Werror -std=gnu11 api_proj.c -o api_proj
 On Linux or macOS, pass a test file to standard input with shell redirection:
 
 ```sh
-./api_proj < test2.txt
+./api_proj < test/test1.txt
 ```
 
 On Windows Command Prompt:
 
 ```bat
 gcc -Wall -Werror -std=gnu11 api_proj.c -o api_proj.exe
-api_proj.exe < test2.txt
+api_proj.exe < test\test1.txt
 ```
 
 In PowerShell, pipe the file contents to the program:
 
 ```powershell
 gcc -Wall -Werror -std=gnu11 .\api_proj.c -o .\api_proj.exe
-Get-Content -Raw .\test2.txt | .\api_proj.exe
+Get-Content -Raw .\test\test1.txt | .\api_proj.exe
 ```
 
-The redirection or pipeline supplies the file as standard input; the program does not open or edit `test2.txt` itself.
+The redirection or pipeline supplies the file as standard input; the program does not open or edit the test file itself.
 
 ## Output
 
@@ -64,7 +72,7 @@ The redirection or pipeline supplies the file as standard input; the program doe
 - `KO` is printed once if the original input formula is unsatisfiable.
 - After each failed search, `-1`, `-2`, and so on report the number of clauses removed so far.
 
-For example, the current `test2.txt` fixture produces:
+For example, the `test/test1.txt` fixture produces:
 
 ```text
 KO
@@ -83,4 +91,4 @@ Here the original formula is unsatisfiable; after removing two clauses from its 
 - The recursive search performs unit propagation, branches on selected variables, and backtracks when a conflict is found.
 - If all clauses are removed, the resulting empty conjunction is treated as satisfiable.
 
-The repository includes sample inputs such as `test2.txt`, `test10.txt`, `test13.txt`, `test14.txt`, and `testnuovo.txt`.
+The `test/` directory contains the sample inputs `test1.txt` through `test4.txt`, ordered by increasing complexity.

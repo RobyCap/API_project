@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-//this program is an optimized dppl algorithm that continues to search for satisfiabilty util it finds it, it works with POS
+//this program is an optimized dppl algorithm that continues to search for satisfiabilty util it finds it, it works with CNF
 //formulae
 
 //depends on how many possible variable you decide to have
