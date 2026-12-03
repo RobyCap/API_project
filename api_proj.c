@@ -4,97 +4,100 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define hashmap_max 1000
+#define HASH_MAP_SIZE 1000
 
-int tot_var;
-typedef enum assegnamento { TRUE, UNASSIGNED, FALSE } assegnamento;
-typedef enum stato {CONFLITTO, NON_RISOLTA, SODDISFATTA} stato;
-typedef enum stato_cliente{FALSA, NON_DECISA, VERA} stato_cliente;
-/*hash map portate*/
-typedef struct portata{
+int total_variables;
+
+typedef enum assignment { TRUE, UNASSIGNED, FALSE } assignment;
+typedef enum var_state {CONFLICT, NOT_RESOLVED, SATISFIED} var_state;
+typedef enum clause_state{NEGATIVE, NOT_DECIDED, POSITIVE} clause_state;
+
+/* Variable hash map */
+typedef struct variable{
     char *key;
-    struct portata *next;
-    assegnamento a;
+    struct variable *next;
+    assignment a;
     int id;
-} portata;
+} variable;
 typedef struct hashmap{
-    portata **buckets;
+    variable **buckets;
     int tot;
 }hashmap;
-/*lista clienti*/
-typedef struct clienti{
-    portata *pref;
-    struct clienti *prev;
-    struct clienti *next;
-    stato_cliente stato_in;
-    int conta_un;
-}clienti;
-typedef struct gestisci_lista{
-    clienti *head_clienti;
-    clienti *last;
-    portata *v;
-}gestisci_lista;
-typedef struct gestisci_ricorsioni{
+
+/* Formula clauses */
+typedef struct clause{
+    variable *variables;
+    struct clause *prev;
+    struct clause *next;
+    clause_state variable_state_initial;
+    int unassigned_count;
+}clause;
+typedef struct formula{
+    clause *first_clause;
+    clause *last;
+    variable *v;
+}formula;
+typedef struct solver_state{
     bool sat;
-    portata *head_pila;
-}gestisci_ricorsioni;
-typedef struct contatori{
+    variable *stack_head;
+}solver_state;
+typedef struct polarity_counts{
     int pos;
     int neg;
-}contatori;
-typedef struct occur{
-    clienti *cliente;
-    assegnamento a;
-    struct occur *next;
-}occur;
+}polarity_counts;
+typedef struct occurrence{
+    clause *containing_clause;
+    assignment a;
+    struct occurrence *next;
+}occurrence;
 typedef struct unit_node {
-    clienti *rif;
+    clause *clause;
     struct unit_node *next;
 } unit_node;
-typedef struct gestisci_unit{
+typedef struct unit_queue{
     unit_node *head;
     unit_node *last;
-}gestisci_unit;
-/********************************dichiarazione funzioni********************************/
-//ripulisci struct
-void elimina_port(portata *node){
+}unit_queue;
+/* Function declarations */
+// Release allocated structures.
+void free_variable(variable *node){
     free(node->key);
     free(node);
     return;
 }
-void elimina_pila(portata *head){
+void free_stack(variable *head){
     while (head != NULL)
     {
-        portata *app = head->next;
+        variable *app = head->next;
         free(head);
         head = app;
     }
     return;
 }
-void elimina_nodo(clienti *node){
-    portata *port = node->pref, *aux_next;
-    while (port != NULL)
+void free_clause(clause *node){
+    variable *current_variable = node->variables, *next_variable;
+    while (current_variable != NULL)
     {
-        aux_next= port->next;
-        free(port);
-        port = aux_next;
+        next_variable = current_variable->next;
+        free(current_variable);
+        current_variable = next_variable;
     }
     free(node);
     return;
 }
-void free_struct(clienti *head){
+void free_clauses(clause *head){
     while (head != NULL)
     {
-        clienti * app = head->next;
-        elimina_nodo(head);
+        clause * app = head->next;
+        free_clause(head);
         head = app;
     }
-    
+
 }
 void free_map(hashmap *map){
     if (map == NULL) return;
-    portata *curr = NULL, *tmp = NULL;
-    for (int i = 0; i < hashmap_max; i++)
+    variable *curr = NULL, *tmp = NULL;
+    for (int i = 0; i < HASH_MAP_SIZE; i++)
     {
         curr = map->buckets[i];
         while (curr != NULL)
@@ -108,58 +111,58 @@ void free_map(hashmap *map){
     free(map->buckets);
     free(map);
 }
-void elimina_occ(occur **occ){
-    for (int i = 0; i < tot_var; i++)
+void free_occurrences(occurrence **occ){
+    for (int i = 0; i < total_variables; i++)
     {
         while (occ[i] != NULL)
         {
-            occur *app = occ[i]->next;
+            occurrence *app = occ[i]->next;
             free(occ[i]);
             occ[i] = app;
         }
     }
-     
-}
-/*gestione hash*/
-// funzione dbj2 di hashing
-unsigned long hash(char *str) {
 
-        unsigned long hash = 5381;
+}
+/* Hash map operations */
+// djb2 hash function.
+unsigned long hash_string(char *str) {
+
+        unsigned long hash_string = 5381;
         int c;
         while ((c = *str++))
-            hash = ((hash << 5) + hash) + c; 
-        return hash % hashmap_max;
+            hash_string = ((hash_string << 5) + hash_string) + c;
+        return hash_string % HASH_MAP_SIZE;
 
 }
-//funzione per creare la mappa
+// Create the hash map.
 hashmap *create(){
 
     hashmap *map = (hashmap*)malloc(sizeof(hashmap));
-    map->buckets = (portata**)calloc(hashmap_max, sizeof(portata*));
+    map->buckets = (variable**)calloc(HASH_MAP_SIZE, sizeof(variable*));
     map->tot = 0;
     return map;
-    
+
 }
-//funzioni per inserire nella mappa
+// Insert variables into the hash map.
 void insert(hashmap *map, char *key, int last_id){
     unsigned int idx;
-    portata *new_portata, *curr;
-    new_portata = (portata*)malloc(sizeof(portata));
-    new_portata->key = strdup(key);
-    new_portata->a = UNASSIGNED;
-    new_portata->id = last_id;
+    variable *new_variable, *curr;
+    new_variable = (variable*)malloc(sizeof(variable));
+    new_variable->key = strdup(key);
+    new_variable->a = UNASSIGNED;
+    new_variable->id = last_id;
 
-    idx = hash(key);
+    idx = hash_string(key);
     curr = map->buckets[idx];
-    new_portata->next = curr;
-    map->buckets[idx] = new_portata;
+    new_variable->next = curr;
+    map->buckets[idx] = new_variable;
 
     return;
 }
-//funzione per cercare nella mappa
-int get_id(hashmap *map, char *key){
-    unsigned int idx = hash(key);
-    portata *curr = map->buckets[idx];
+// Look up a variable in the hash map.
+int get_variable_id(hashmap *map, char *key){
+    unsigned int idx = hash_string(key);
+    variable *curr = map->buckets[idx];
 
     while (curr != NULL){
         if(strcmp(curr->key, key) == 0){
@@ -169,48 +172,48 @@ int get_id(hashmap *map, char *key){
     }
     return -1;
 }
-/********************************dichiarazione ALTRE funzioni********************************/
-/*funzioni delle liste*/
-clienti *crea_nodo(){
-    clienti *node;
-    node = (clienti*)malloc(sizeof(clienti));
+/* Other functions */
+/* Formula and clause operations */
+clause *create_clause(){
+    clause *node;
+    node = (clause*)malloc(sizeof(clause));
     node->next = NULL;
-    node->pref = NULL;
+    node->variables = NULL;
     node->prev = NULL;
-    node->stato_in = NON_DECISA;
-    node->conta_un = 0;
+    node->variable_state_initial = NOT_DECIDED;
+    node->unassigned_count = 0;
 
     return node;
 }
-portata *crea_portata(){
-    portata *node;
-    node = (portata*)malloc(sizeof(portata));
+variable *create_variable(){
+    variable *node;
+    node = (variable*)malloc(sizeof(variable));
     node->key = NULL;
     node->next = NULL;
     node->a = UNASSIGNED;
     node->id = -1;
     return node;
 }
-clienti *inserisci_n(clienti *last, clienti *node){
+clause *append_clause(clause *last, clause *node){
     last->next = node;
     node->prev = last;
     return node;
 }
-int check_portata(portata *node, clienti *cliente){
+int check_variable(variable *node, clause *node_clause){
 
-    portata *tmp;
+    variable *tmp;
     int check = 0;
-    if (cliente->pref == NULL)
+    if (node_clause->variables == NULL)
     {
         return check;
     }
-    tmp = cliente->pref;
+    tmp = node_clause->variables;
     while (tmp != NULL)
     {
         if (node->id == tmp->id)
         {
             if(node->a == tmp->a)
-                check = 1; 
+                check = 1;
             else
                 return 2;
         }
@@ -218,151 +221,185 @@ int check_portata(portata *node, clienti *cliente){
     }
     return check;
 }
-portata *inizializza_vect(hashmap *map){
+variable *initialize_variables(hashmap *map){
 
-    portata *vect, *tmp = NULL;
+    variable *vect, *tmp = NULL;
     int id;
-    vect = (portata*)calloc(map->tot, sizeof(portata));
+    vect = (variable*)calloc(map->tot, sizeof(variable));
 
-    for (int i = 0; i < hashmap_max; i++)
+    for (int i = 0; i < HASH_MAP_SIZE; i++)
     {
         tmp = map->buckets[i];
         while (tmp != NULL)
-        {   
+        {
             id = tmp->id;
             vect[id].a = UNASSIGNED;
             vect[id].key = NULL;
             vect[id].next = NULL;
-            vect[id].id = -1;       
-            tmp = tmp->next;     
+            vect[id].id = -1;
+            tmp = tmp->next;
         }
     }
     return vect;
 }
-gestisci_lista *inizializza(hashmap *map_all)
+
+long portable_getline(char **lineptr, size_t *n, FILE *stream) {
+    if (lineptr == NULL || n == NULL || stream == NULL) {
+        return -1;
+    }
+
+    if (*lineptr == NULL || *n == 0) {
+        *n = 256;
+        *lineptr = (char *)malloc(*n);
+        if (*lineptr == NULL) {
+            return -1;
+        }
+    }
+
+    size_t pos = 0;
+    int c;
+    while ((c = fgetc(stream)) != EOF) {
+        if (pos + 1 >= *n) {
+            size_t new_size = *n * 2;
+            char *new_ptr = (char *)realloc(*lineptr, new_size);
+            if (new_ptr == NULL) {
+                return -1;
+            }
+            *lineptr = new_ptr;
+            *n = new_size;
+        }
+        (*lineptr)[pos++] = (char)c;
+        if (c == '\n') {
+            break;
+        }
+    }
+
+    if (pos == 0 && c == EOF) {
+        return -1;
+    }
+
+    (*lineptr)[pos] = '\0';
+    return (long)pos;
+}
+
+formula *initialize_formula(hashmap *map_all)
 {
-    gestisci_lista *liste; 
-    clienti *client_H, *new, *last;
-    portata *new_port, *port_head;
+    formula *current_formula;
+    clause *first_clause, *new, *last;
+    variable *new_variable, *variable_head;
     bool first = true;
     size_t char_in = 0;
-    int tot_char;
-    int rmv = 0;
+    long tot_char;
+    int check_result = 0;
     int last_id = 0;
-    char delimiter[] = " \n";
-    char *richiesta = NULL;
+    char delimiter[] = " \r\n";
+    char *token = NULL;
     char *str = NULL;
-    
-    liste = (gestisci_lista*)malloc(sizeof(gestisci_lista));
-    client_H = NULL;
+
+    current_formula = (formula*)malloc(sizeof(formula));
+    first_clause = NULL;
     last = NULL;
     map_all->tot = 0;
-    
-    while((tot_char = getline(&str, &char_in, stdin)) != -1){
-        if (first == false){
-            
-            new = crea_nodo();
-            richiesta = strtok(str, delimiter);
-            while (richiesta != NULL)
+
+    while ((tot_char = portable_getline(&str, &char_in, stdin)) != -1) {
+        (void)tot_char;
+        if (first == false) {
+            new = create_clause();
+            token = strtok(str, delimiter);
+            while (token != NULL)
             {
-                new_port = crea_portata();
+                new_variable = create_variable();
 
-                if (richiesta[0] == '-')
+                if (token[0] == '-')
                 {
-                    new_port->key = NULL;
-                    new_port->id = get_id(map_all, richiesta + 1);
-                    new_port->a = FALSE;
+                    new_variable->key = NULL;
+                    new_variable->id = get_variable_id(map_all, token + 1);
+                    new_variable->a = FALSE;
                 }
-                else{
-                    new_port->key = NULL;
-                    new_port->id = get_id(map_all, richiesta); 
-                    new_port->a = TRUE;
-                    
+                else {
+                    new_variable->key = NULL;
+                    new_variable->id = get_variable_id(map_all, token);
+                    new_variable->a = TRUE;
                 }
-                
-                rmv = check_portata(new_port, new);
-                if (rmv == 0 || rmv == 2)//tutto a posto
+
+                check_result = check_variable(new_variable, new);
+                if (check_result == 0 || check_result == 2)
                 {
-                    port_head = new->pref;
-                    new->pref = new_port;
-                    new_port->next = port_head;
-                    if (rmv == 2)
+                    variable_head = new->variables;
+                    new->variables = new_variable;
+                    new_variable->next = variable_head;
+                    if (check_result == 2)
                     {
-                        new->stato_in = VERA;
+                        new->variable_state_initial = POSITIVE;
                     }
-                    new->conta_un++;
+                    new->unassigned_count++;
                 }
 
-                if (rmv == 1)//portata gia presente
-                {   
-                    free(new_port);
-                    new_port = NULL;
-                }                
-               rmv = 0;
-               richiesta = strtok(NULL, delimiter);
+                if (check_result == 1)
+                {
+                    free(new_variable);
+                    new_variable = NULL;
+                }
+                check_result = 0;
+                token = strtok(NULL, delimiter);
             }
-            
+
             if (new != NULL) {
-                if (new->pref == NULL) {
-                    elimina_nodo(new);
+                if (new->variables == NULL) {
+                    free_clause(new);
                 } else {
-                    if (client_H == NULL) {
-                        client_H = new;
-                        last = client_H;
+                    if (first_clause == NULL) {
+                        first_clause = new;
+                        last = first_clause;
                     } else {
-                        last = inserisci_n(last, new);
+                        last = append_clause(last, new);
                     }
                 }
             }
         }
-
-        else{
-            richiesta = strtok(str, delimiter);
-            while (richiesta != NULL)
+        else {
+            token = strtok(str, delimiter);
+            while (token != NULL)
             {
-
-                insert(map_all, richiesta, last_id);
-                richiesta = strtok(NULL, delimiter);
+                insert(map_all, token, last_id);
+                token = strtok(NULL, delimiter);
                 last_id++;
                 map_all->tot++;
             }
-            tot_var = map_all->tot;
-            liste->v = inizializza_vect(map_all);
+            total_variables = map_all->tot;
+            current_formula->v = initialize_variables(map_all);
             first = false;
-            
         }
-        free(str);
-        str = NULL;
-        char_in = 0;
     }
-    liste->head_clienti = client_H;
-    liste->last = last;
+
+    current_formula->first_clause = first_clause;
+    current_formula->last = last;
     if (str != NULL)
     {
         free(str);
     }
-    
+
     free_map(map_all);
-    return liste;
+    return current_formula;
 }
-int get_dim(portata *head){
-    int dimensione = 0;
+int stack_size(variable *head){
+    int size = 0;
     while (head != NULL)
     {
-        dimensione++;
+        size++;
         head = head->next;
     }
-    return dimensione;
+    return size;
 }
-void clean_occ(occur **occ, clienti *to_remove){
-    portata *app = to_remove->pref;
-    occur *prev, *curr;
+void remove_clause_occurrences(occurrence **occ, clause *to_remove){
+    variable *app = to_remove->variables;
+    occurrence *prev, *curr;
     while (app != NULL)
     {
         curr = occ[app->id];
         prev = NULL;
         while (curr != NULL) {
-            if (curr->cliente == to_remove) {
+            if (curr->containing_clause == to_remove) {
                 if (prev == NULL) {
                     occ[app->id] = curr->next;
                 } else {
@@ -377,16 +414,16 @@ void clean_occ(occur **occ, clienti *to_remove){
         app = app->next;
     }
 }
-portata *aggiungi_in_pila(portata *v,portata *head, portata *to_insert){
+variable *push_assignment(variable *v,variable *head, variable *to_insert){
     v[to_insert->id].a = to_insert->a;
     if (to_insert == NULL)
         return head;
     to_insert->next = head;
     return to_insert;
 }
-portata *rimuovi_da_pila(portata *v, int checkpoint, portata *head, occur **occ){
-    int dim = get_dim(head);
-    occur *app=NULL;
+variable *rollback_assignments(variable *v, int checkpoint, variable *head, occurrence **occ){
+    int dim = stack_size(head);
+    occurrence *app=NULL;
     while (dim > checkpoint && head != NULL)
     {
         app = occ[head->id];
@@ -394,12 +431,12 @@ portata *rimuovi_da_pila(portata *v, int checkpoint, portata *head, occur **occ)
         {
             if (app->a != v[head->id].a)
             {
-                app->cliente->conta_un++;
+                app->containing_clause->unassigned_count++;
             }
             app = app->next;
         }
         v[head->id].a = UNASSIGNED;
-        portata *new_head;
+        variable *new_head;
         if (head == NULL)
             return NULL;
         new_head = head->next;
@@ -410,17 +447,17 @@ portata *rimuovi_da_pila(portata *v, int checkpoint, portata *head, occur **occ)
     }
     return head;
 }
-unit_node *unit_contr(portata *v, occur **occ, gestisci_unit * list, portata *to_add){
+unit_node *update_unit_clauses(variable *v, occurrence **occ, unit_queue * list, variable *to_add){
     int id = to_add->id;
-    occur *app = occ[id];    
+    occurrence *app = occ[id];
     unit_node *tail = list->last;
     while (app != NULL)
     {
         if (app->a != v[id].a) {
-            app->cliente->conta_un--;
-            if (app->cliente->conta_un == 1) {
+            app->containing_clause->unassigned_count--;
+            if (app->containing_clause->unassigned_count == 1) {
                 unit_node *new = (unit_node*)malloc(sizeof(unit_node));
-                new->rif = app->cliente;
+                new->clause = app->containing_clause;
                 if (tail == NULL)
                 {
                     tail = new;
@@ -439,113 +476,101 @@ unit_node *unit_contr(portata *v, occur **occ, gestisci_unit * list, portata *to
     }
     return tail;
 }
-void ripristina_unit(gestisci_unit *lista) {
-    unit_node *curr = lista->head;
+void clear_unit_queue(unit_queue *queue) {
+    unit_node *curr = queue->head;
     while (curr != NULL) {
         unit_node *tmp = curr->next;
         free(curr);
         curr = tmp;
     }
-    lista->head = NULL;
-    lista->last = NULL;
+    queue->head = NULL;
+    queue->last = NULL;
 }
-stato_cliente valuta_cliente(portata *v, clienti *node){
-    portata *tmp = node->pref;
-    stato_cliente state = FALSA; 
+clause_state evaluate_clause(variable *v, clause *node){
+    variable *tmp = node->variables;
+    clause_state state = NEGATIVE;
     while (tmp != NULL)
     {
-        
+
         if (v[tmp->id].a == tmp->a)
         {
-            return VERA;
+            return POSITIVE;
         }
         if (v[tmp->id].a == UNASSIGNED)
         {
-            state = NON_DECISA;
+            state = NOT_DECIDED;
         }
-        
+
        tmp = tmp->next;
     }
 
-    if (state == NON_DECISA)
+    if (state == NOT_DECIDED)
     {
         return state;
     }
     return state;
 }
-stato valuta_all(clienti *head, portata *v){
-    stato_cliente stato_client;
-    bool tutto_sod =true;
+var_state evaluate_formula(clause *head, variable *v){
+    clause_state clause_state_real_state;
+    bool formula_satisfied =true;
     while (head != NULL)
     {
-        if (head->stato_in != VERA)
+        if (head->variable_state_initial != POSITIVE)
         {
-            stato_client = valuta_cliente(v, head);
+            clause_state_real_state = evaluate_clause(v, head);
 
-            if (stato_client == NON_DECISA)
+            if (clause_state_real_state == NOT_DECIDED)
             {
-                tutto_sod = false;
+                formula_satisfied = false;
             }
-            if (stato_client == FALSA)
+            if (clause_state_real_state == NEGATIVE)
             {
-                return CONFLITTO;
+                return CONFLICT;
             }
         }
         head = head->next;
-        
+
     }
-    if (tutto_sod == true)
+    if (formula_satisfied == true)
     {
-        return SODDISFATTA;
+        return SATISFIED;
     }
     else{
-        return NON_RISOLTA;
+        return NOT_RESOLVED;
     }
 }
-int conta_unassigned(portata *v, clienti *cliente){
-    int un = 0;
-    portata* portate = cliente->pref;
-    while (portate != NULL)
-    {
-        if (v[portate->id].a == UNASSIGNED)
-        {
-            un++;
-        }
-        portate = portate->next;
-    }
-    return un;
-}
-portata *prendi_prima_unassigned(portata *v){
-    for (int i = 0; i < tot_var; i++)
+
+variable *first_unassigned_variable(variable *v){
+    for (int i = 0; i < total_variables; i++)
     {
         if (v[i].a == UNASSIGNED)
         {
-            portata *result;
-            result = crea_portata();
+            variable *result;
+            result = create_variable();
             result->a = TRUE;
             result->id = i;
             return result;
-        }  
+        }
     }
     return NULL;
 }
-portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
-    /*implemento una specie di versione del MOMs*/
+variable * choose_variable(clause *head, variable *vect, polarity_counts *counters){
+    /* MOMs heuristic variant */
     int k =-1, num_un = 0;
-    stato_cliente statoC;
-    clienti *tmp = head;
-    portata *aux = NULL, *result = NULL;
-    int neg, pos, miglior_id = -1;
+    clause_state clause_state_real_state;
+    clause *tmp = head;
+    variable *aux = NULL, *result = NULL;
+    int neg, pos, best_id = -1;
     double score, best = -1.0;
     while (tmp != NULL)
-    {   
+    {
         num_un = 0;
-        if (tmp->stato_in != VERA)
+        if (tmp->variable_state_initial != POSITIVE)
         {
-            statoC = valuta_cliente(vect, tmp);
-            if (statoC != VERA)
+            clause_state_real_state = evaluate_clause(vect, tmp);
+            if (clause_state_real_state != POSITIVE)
             {
-                num_un = tmp->conta_un;
+                num_un = tmp->unassigned_count;
             }
             if (num_un > 0)
             {
@@ -563,51 +588,51 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
     }
     if (k == -1)
     {
-        return prendi_prima_unassigned(vect); 
+        return first_unassigned_variable(vect);
     }
-    
-    for (int i = 0; i < tot_var; i++)
+
+    for (int i = 0; i < total_variables; i++)
     {
         counters[i].neg = 0;
         counters[i].pos = 0;
     }
     if (counters == NULL)
     {
-        return prendi_prima_unassigned(vect);
+        return first_unassigned_variable(vect);
     }
     tmp = head;
     while (tmp != NULL)
     {
-        if (tmp->stato_in != VERA)
+        if (tmp->variable_state_initial != POSITIVE)
         {
-            statoC = valuta_cliente(vect, tmp);
+            clause_state_real_state = evaluate_clause(vect, tmp);
 
-            if ((statoC != VERA) && (tmp->conta_un == k))
+            if ((clause_state_real_state != POSITIVE) && (tmp->unassigned_count == k))
             {
-                aux = tmp->pref;
+                aux = tmp->variables;
                 while (aux != NULL)
                 {
                     if (vect[aux->id].a == UNASSIGNED)
                     {
-                        if (aux->id >= 0 && aux->id < tot_var)
+                        if (aux->id >= 0 && aux->id < total_variables)
                         {
                             if (aux->a == TRUE)
                             {
-                                counters[aux->id].pos++; 
+                                counters[aux->id].pos++;
                             }
-                            
+
                             else{
-                                counters[aux->id].neg++; 
-                            } 
+                                counters[aux->id].neg++;
+                            }
                         }
                     }
                     aux = aux->next;
-                }  
+                }
             }
         }
-        tmp = tmp->next; 
+        tmp = tmp->next;
     }
-    for (int i = 0; i < tot_var; i++)
+    for (int i = 0; i < total_variables; i++)
     {
         neg = counters[i].neg;
         pos = counters[i].pos;
@@ -615,23 +640,23 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
         if ((neg + pos)  == 0)
             continue;
 
-        //formula per definire lo score del MOMs
-       
+        // MOMs score formula.
+
         score = (neg + pos) * (1<<k) + (pos * neg);
         if (score > best)
         {
             best = score;
-            miglior_id = i;
+            best_id = i;
         }
     }
-    if (miglior_id < 0 || miglior_id > tot_var)
+    if (best_id < 0 || best_id > total_variables)
     {
-        
-        return prendi_prima_unassigned(vect);
+
+        return first_unassigned_variable(vect);
     }
-    result = crea_portata();
-    result->id = miglior_id;
-    if (counters[miglior_id].neg <= counters[miglior_id].pos)
+    result = create_variable();
+    result->id = best_id;
+    if (counters[best_id].neg <= counters[best_id].pos)
     {
         result->a = TRUE;
     }
@@ -640,20 +665,20 @@ portata * scegli_clausola(clienti *head, portata *vect, contatori *counters){
     }
     return result;
 }
-gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricorsioni *stato_parz, contatori *counters, occur **occ, gestisci_unit *pila_unit){
-    stato s;
-    portata *pila = stato_parz->head_pila;
-    unit_node *scorri = NULL;
-    unit_node *unit = pila_unit->head, *tail = pila_unit->last;
-    portata *scelta_var_check = NULL, *app = NULL;
-    assegnamento a;
+solver_state *solve_recursive(clause *head, variable *vect, solver_state *variable_state_part, polarity_counts *counters, occurrence **occ, unit_queue *units){
+    var_state s;
+    variable *stack = variable_state_part->stack_head;
+    unit_node *next_unit = NULL;
+    unit_node *unit = units->head, *tail = units->last;
+    variable *selected_variable = NULL, *app = NULL;
+    assignment a;
     int app_id;
-    int dim_corr = get_dim(pila);
-    int dopo_prop;
+    int current_depth = stack_size(stack);
+    int post_propagation_depth;
     while(unit != NULL){
-        app = unit->rif->pref;
+        app = unit->clause->variables;
         while (app != NULL)
-        {   
+        {
             if (vect[app->id].a == app->a)
             {
                 break;
@@ -661,171 +686,171 @@ gestisci_ricorsioni *dpll_ricorsiva(clienti *head, portata *vect, gestisci_ricor
             if (vect[app->id].a == UNASSIGNED)
             {
                 vect[app->id].a = app->a;
-                portata *result = crea_portata();
+                variable *result = create_variable();
                 result->id = app->id;
                 result->a = app->a;
-                pila = aggiungi_in_pila(vect, pila, result);
-                tail = unit_contr(vect, occ, pila_unit, result);
-                pila_unit->last = tail;
+                stack = push_assignment(vect, stack, result);
+                tail = update_unit_clauses(vect, occ, units, result);
+                units->last = tail;
                 break;
             }
             app = app->next;
         }
         if (app == NULL)
         {
-            pila = rimuovi_da_pila(vect, dim_corr, pila, occ);      
-            ripristina_unit(pila_unit);
-            stato_parz->sat = false;
-            stato_parz->head_pila = pila;
-            return stato_parz;
+            stack = rollback_assignments(vect, current_depth, stack, occ);
+            clear_unit_queue(units);
+            variable_state_part->sat = false;
+            variable_state_part->stack_head = stack;
+            return variable_state_part;
         }
-        
-        scorri = unit->next;
+
+        next_unit = unit->next;
         free(unit);
-        pila_unit->head = scorri;
-        if (scorri == NULL) {
-            pila_unit->last = NULL;
+        units->head = next_unit;
+        if (next_unit == NULL) {
+            units->last = NULL;
         }
-        unit = scorri;   
+        unit = next_unit;
     }
 
-    s = valuta_all(head, vect);
+    s = evaluate_formula(head, vect);
 
-    if (s == CONFLITTO)
+    if (s == CONFLICT)
     {
-        pila = rimuovi_da_pila(vect, dim_corr, pila, occ);
-        ripristina_unit(pila_unit);
-        stato_parz->sat = false;
-        stato_parz->head_pila = pila;
-        return stato_parz;
+        stack = rollback_assignments(vect, current_depth, stack, occ);
+        clear_unit_queue(units);
+        variable_state_part->sat = false;
+        variable_state_part->stack_head = stack;
+        return variable_state_part;
     }
-    if (s == SODDISFATTA)
+    if (s == SATISFIED)
     {
-        stato_parz->sat = true;
-        stato_parz->head_pila = pila;
-        return stato_parz;
+        variable_state_part->sat = true;
+        variable_state_part->stack_head = stack;
+        return variable_state_part;
     }
-    dopo_prop = get_dim(pila);
-    scelta_var_check = scegli_clausola(head, vect, counters);
-    if (scelta_var_check == NULL)
+    post_propagation_depth = stack_size(stack);
+    selected_variable = choose_variable(head, vect, counters);
+    if (selected_variable == NULL)
     {
-        pila = rimuovi_da_pila(vect, dim_corr, pila, occ);
-        ripristina_unit(pila_unit);
-        stato_parz->sat = false;
-        stato_parz->head_pila = pila;
-        return stato_parz;
+        stack = rollback_assignments(vect, current_depth, stack, occ);
+        clear_unit_queue(units);
+        variable_state_part->sat = false;
+        variable_state_part->stack_head = stack;
+        return variable_state_part;
     }
-    
-    //roba di appoggio
-    app_id = scelta_var_check->id;
-    a = scelta_var_check->a;
 
-    stato_parz->head_pila = aggiungi_in_pila(vect, pila, scelta_var_check);
-    tail = unit_contr(vect, occ, pila_unit, scelta_var_check);
-    pila_unit->last = tail;
-    stato_parz = dpll_ricorsiva(head, vect, stato_parz, counters, occ, pila_unit); 
+    // Preserve the selected assignment for the alternate branch.
+    app_id = selected_variable->id;
+    a = selected_variable->a;
 
-    pila = stato_parz->head_pila;
-    if (stato_parz->sat == true)
+    variable_state_part->stack_head = push_assignment(vect, stack, selected_variable);
+    tail = update_unit_clauses(vect, occ, units, selected_variable);
+    units->last = tail;
+    variable_state_part = solve_recursive(head, vect, variable_state_part, counters, occ, units);
+
+    stack = variable_state_part->stack_head;
+    if (variable_state_part->sat == true)
     {
-        return stato_parz;
+        return variable_state_part;
     }
-    
-    pila = rimuovi_da_pila(vect, dopo_prop, pila, occ);
-    ripristina_unit(pila_unit);
-    scelta_var_check = NULL;
+
+    stack = rollback_assignments(vect, post_propagation_depth, stack, occ);
+    clear_unit_queue(units);
+    selected_variable = NULL;
 
     if (a == FALSE)
     {
-       scelta_var_check = crea_portata();
-       scelta_var_check->id = app_id;
-       scelta_var_check->a = TRUE;
-       pila = aggiungi_in_pila(vect, pila, scelta_var_check);
-       tail = unit_contr(vect, occ, pila_unit, scelta_var_check);
+       selected_variable = create_variable();
+       selected_variable->id = app_id;
+       selected_variable->a = TRUE;
+       stack = push_assignment(vect, stack, selected_variable);
+       tail = update_unit_clauses(vect, occ, units, selected_variable);
     }
-    
+
     else if (a == TRUE)
     {
-       scelta_var_check = crea_portata();
-       scelta_var_check->id = app_id;
-       scelta_var_check->a = FALSE;
-       pila = aggiungi_in_pila(vect, pila, scelta_var_check);
-       tail = unit_contr(vect, occ, pila_unit, scelta_var_check);
+       selected_variable = create_variable();
+       selected_variable->id = app_id;
+       selected_variable->a = FALSE;
+       stack = push_assignment(vect, stack, selected_variable);
+       tail = update_unit_clauses(vect, occ, units, selected_variable);
     }
 
-    stato_parz->head_pila = pila;
-    pila_unit->last = tail;
-    stato_parz = dpll_ricorsiva(head, vect, stato_parz, counters, occ, pila_unit);
+    variable_state_part->stack_head = stack;
+    units->last = tail;
+    variable_state_part = solve_recursive(head, vect, variable_state_part, counters, occ, units);
 
-    if (stato_parz->sat == true)
-    {   
-        return stato_parz;
+    if (variable_state_part->sat == true)
+    {
+        return variable_state_part;
     }
 
-    stato_parz->head_pila = rimuovi_da_pila(vect, dim_corr, stato_parz->head_pila, occ);
-    ripristina_unit(pila_unit);
-    stato_parz->sat = false;
-    return stato_parz;
+    variable_state_part->stack_head = rollback_assignments(vect, current_depth, variable_state_part->stack_head, occ);
+    clear_unit_queue(units);
+    variable_state_part->sat = false;
+    return variable_state_part;
 
 }
-void dpll(portata *vect, gestisci_lista *liste){
+void dpll(variable *vect, formula *current_formula){
 
-    clienti *head = liste->head_clienti; 
-    gestisci_ricorsioni *stato_fin = (gestisci_ricorsioni*)malloc(sizeof(gestisci_ricorsioni));
-    gestisci_unit *lista_pila = (gestisci_unit*)malloc(sizeof(gestisci_unit));
-    stato_fin->head_pila = NULL;
-    stato_fin->sat =false;
+    clause *head = current_formula->first_clause;
+    solver_state *search_result = (solver_state*)malloc(sizeof(solver_state));
+    unit_queue *units = (unit_queue*)malloc(sizeof(unit_queue));
+    search_result->stack_head = NULL;
+    search_result->sat =false;
     bool first = true;
-    int cont = 1;
-    contatori *counters = (contatori*)calloc(tot_var, sizeof(contatori));
-    
-    occur **occ = (occur**)calloc(tot_var, sizeof(occur*));
+    int attempt_number = 1;
+    polarity_counts *counters = (polarity_counts*)calloc(total_variables, sizeof(polarity_counts));
 
-    clienti *curr_c = liste->head_clienti;
-    while (curr_c != NULL) {
-        portata *curr_p = curr_c->pref;
-        int cont = 0;
+    occurrence **occ = (occurrence**)calloc(total_variables, sizeof(occurrence*));
 
-        while (curr_p != NULL) {
-            
-            occur *nuovo_occ = (occur*)malloc(sizeof(occur));
-            nuovo_occ->cliente = curr_c;
-            nuovo_occ->a = curr_p->a; 
-            nuovo_occ->next = occ[curr_p->id];
-            occ[curr_p->id] = nuovo_occ;
-            cont++;
-            curr_p = curr_p->next;
+    clause *current_clause = current_formula->first_clause;
+    while (current_clause != NULL) {
+        variable *current_variable = current_clause->variables;
+        int literal_count = 0;
+
+        while (current_variable != NULL) {
+
+            occurrence *new_occurrence = (occurrence*)malloc(sizeof(occurrence));
+            new_occurrence->containing_clause = current_clause;
+            new_occurrence->a = current_variable->a;
+            new_occurrence->next = occ[current_variable->id];
+            occ[current_variable->id] = new_occurrence;
+            literal_count++;
+            current_variable = current_variable->next;
         }
-        curr_c->conta_un = cont;
-        curr_c = curr_c->next;
+        current_clause->unassigned_count = literal_count;
+        current_clause = current_clause->next;
         }
-    lista_pila->head = NULL;
-    lista_pila->last = NULL;
+    units->head = NULL;
+    units->last = NULL;
 
-    //posso vedere di fare una scnasione iniziale pe le unitarie
+    // Consider an initial scan for unit clauses here.
     do
     {
-        stato_fin = dpll_ricorsiva(head, vect, stato_fin, counters, occ, lista_pila);
-        elimina_pila(stato_fin->head_pila);
-        stato_fin->head_pila = NULL;
-        if (stato_fin->sat == true)
+        search_result = solve_recursive(head, vect, search_result, counters, occ, units);
+        free_stack(search_result->stack_head);
+        search_result->stack_head = NULL;
+        if (search_result->sat == true)
         {
            break;
         }
         else{
-            clienti *to_remove = liste->last;
+            clause *to_remove = current_formula->last;
             if (to_remove != NULL)
             {
-                liste->last = to_remove->prev;
-                if (liste->last != NULL)
+                current_formula->last = to_remove->prev;
+                if (current_formula->last != NULL)
                 {
-                    liste->last->next =NULL;
+                    current_formula->last->next =NULL;
                 }
                 else{
-                    liste->head_clienti = NULL;
+                    current_formula->first_clause = NULL;
                 }
-                clean_occ(occ, to_remove);
-                elimina_nodo(to_remove);
+                remove_clause_occurrences(occ, to_remove);
+                free_clause(to_remove);
             }
         }
         if (first == true)
@@ -833,37 +858,37 @@ void dpll(portata *vect, gestisci_lista *liste){
             printf("KO\n");
             first = false;
         }
-        
-        printf("-%d\n", cont);
-        cont++;
 
-    } while (stato_fin->sat == false);
-    elimina_occ(occ);
+        printf("-%d\n", attempt_number);
+        attempt_number++;
+
+    } while (search_result->sat == false);
+    free_occurrences(occ);
     free(occ);
-    free(lista_pila);
+    free(units);
     free(counters);
-    free(stato_fin);
+    free(search_result);
     return;
-    
+
 }
 int main(int argc, char const *argv[])
 {
-    hashmap *hashmap_portate_all;
-    portata *vect;
-    gestisci_lista *liste;
-    hashmap_portate_all = create();
-    /*inizializzazione delle liste*/
+    hashmap *all_variables_map;
+    variable *vect;
+    formula *current_formula;
+    all_variables_map = create();
+    /* Initialize the formula. */
 
-    liste = inizializza(hashmap_portate_all);
-    vect = liste->v;
-    if (liste == NULL)
+    current_formula = initialize_formula(all_variables_map);
+    vect = current_formula->v;
+    if (current_formula == NULL)
         return 0;
 
-    dpll(vect, liste);
+    dpll(vect, current_formula);
     printf("OK\n");
-    /*elimina heap*/
-    free_struct(liste->head_clienti);
+    /* Free allocated memory */
+    free_clauses(current_formula->first_clause);
     free(vect);
-    free(liste);
+    free(current_formula);
     return 0;
 }
