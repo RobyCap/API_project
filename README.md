@@ -16,6 +16,8 @@ The SAT-solving algorithm and its logic were designed and written by the author.
 
 The Linux version is in `linux_getline/api_proj.c` and uses the POSIX `getline()` function. The root-level `api_proj.c` uses a local `portable_getline()` implementation instead.
 
+The project was originally compiled on Linux using the Makefile in the `linux/` directory. In the current repository layout, the Linux-specific source and its Makefile are in `linux_getline/`. The current Makefile specifies compiler and linker flags but does not define a build target; the direct GCC command below builds the root-level portable source.
+
 ## Input format
 
 The program reads from standard input; it does not accept an input filename as a command-line argument.
@@ -38,7 +40,7 @@ Repeated copies of the same literal in a clause are discarded. A clause containi
 
 ## Build and run
 
-Compile from the repository root with GCC:
+Compile the portable source from the repository root with GCC:
 
 ```sh
 gcc -Wall -Werror -std=gnu11 api_proj.c -o api_proj
