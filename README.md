@@ -10,13 +10,13 @@ The input file is never modified. Clause removal only affects the formula held i
 
 ## Project background and authorship
 
-This project was created for the *Algoritmi e Principi dell'Informatica* course at Politecnico di Milano. It was originally developed for Linux and was made public after the course professor evaluated it; publication does not imply endorsement by the professor or the university.
+This project was created for the *Algorithms and Data Structures* course (*Algoritmi e Principi dell'Informatica*) at Politecnico di Milano. It was originally developed for Linux and was made public after the course professor evaluated it.
 
 The SAT-solving algorithm and its logic were designed and written by the author. AI assistance was used for README editing and mechanical code-maintenance tasks, such as bulk identifier renaming; it was not used to develop or write the solver logic.
 
-The Linux version is in `linux_getline/api_proj.c` and uses the POSIX `getline()` function. The root-level `api_proj.c` uses a local `portable_getline()` implementation instead.
+The Linux version is in `linux/api_proj.c` and uses the POSIX `getline()` function. The root-level `api_proj.c` uses a local `portable_getline()` implementation instead.
 
-The project was originally compiled on Linux using the Makefile in the `linux/` directory. In the current repository layout, the Linux-specific source and its Makefile are in `linux_getline/`. The current Makefile specifies compiler and linker flags but does not define a build target; the direct GCC command below builds the root-level portable source.
+The project was originally compiled on Linux using the Makefile in the `linux/` directory. The `linux/Makefile` contains compiler flags but does not define a build target.
 
 ## Input format
 
@@ -40,7 +40,14 @@ Repeated copies of the same literal in a clause are discarded. A clause containi
 
 ## Build and run
 
-Compile the portable source from the repository root with GCC:
+To build the Linux version directly from the repository root:
+
+```sh
+gcc -Wall -Werror -std=gnu11 -O2 linux/api_proj.c -o linux/api_proj
+./linux/api_proj < test/test1.txt
+```
+
+To compile the portable source from the repository root directly with GCC:
 
 ```sh
 gcc -Wall -Werror -std=gnu11 api_proj.c -o api_proj
@@ -94,3 +101,5 @@ Here the original formula is unsatisfiable; after removing two clauses from its 
 - If all clauses are removed, the resulting empty conjunction is treated as satisfiable.
 
 The `test/` directory contains the sample inputs `test1.txt` through `test4.txt`, ordered by increasing complexity.
+
+Suggestions for improving the code's readability or performance are always welcome.
